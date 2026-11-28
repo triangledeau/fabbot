@@ -245,6 +245,58 @@
     }
   }
 
+  // Zone de la question et des boutons (#ruban) : repliée sur une ligne de
+  // boutons qui défile de côté ; la poignée du haut la déplie vers le haut
+  // (glisser ou toucher). Elle se replie d'elle-même à la décision suivante.
+  function zoneDesBoutons() {
+    const r = document.getElementById("ruban"), p = document.getElementById("plateau");
+    if (!r || !p || r.querySelector(".android-poignee")) return;
+    const poignee = document.createElement("div");
+    poignee.className = "android-poignee";
+    poignee.setAttribute("role", "button");
+    poignee.setAttribute("aria-label", "Afficher tous les boutons");
+    r.prepend(poignee);
+    const deplier = (oui) => {
+      html.classList.toggle("android-ruban-ouvert", oui);
+      poignee.setAttribute("aria-label", oui ? "Replier les boutons" : "Afficher tous les boutons");
+      if (!oui) r.scrollTop = 0;
+    };
+    // Hauteur de la zone repliée : la rangée du plateau garde cette hauteur.
+    new ResizeObserver(() => {
+      if (!html.classList.contains("android-ruban-ouvert") && r.offsetHeight) p.style.setProperty("--android-ruban-h", r.offsetHeight + "px");
+    }).observe(r);
+    let geste = null;
+    poignee.addEventListener("pointerdown", (e) => {
+      geste = { y: e.clientY, fait: false };
+      poignee.setPointerCapture(e.pointerId);
+    });
+    poignee.addEventListener("pointermove", (e) => {
+      if (!geste || geste.fait) return;
+      const dy = geste.y - e.clientY;
+      if (Math.abs(dy) < 24) return;
+      geste.fait = true;
+      deplier(dy > 0);
+    });
+    poignee.addEventListener("pointerup", () => {
+      if (geste && !geste.fait) deplier(!html.classList.contains("android-ruban-ouvert"));
+      geste = null;
+    });
+    poignee.addEventListener("pointercancel", () => { geste = null; });
+    // Nouvelle décision du moteur (pas un simple bloqueur posé) : on replie.
+    let cle = null;
+    new MutationObserver(() => {
+      const e = typeof etat !== "undefined" && etat ? etat : null;
+      const k = e ? `${e.film_no}|${e.decision ? e.decision.genre : ""}` : "";
+      if (k !== cle) { cle = k; deplier(false); }
+      // « Passer » toujours au même endroit : le premier bouton, à gauche,
+      // qui ne défile pas avec les autres (mobile.css, .android-passer).
+      const passe = e && e.decision ? e.decision.options.find((x) => x.passer) : null;
+      for (const b of document.querySelectorAll("#options > button")) {
+        b.classList.toggle("android-passer", !!passe && b.dataset.i === String(passe.i));
+      }
+    }).observe(document.getElementById("options"), { childList: true });
+  }
+
   // ---------- Mise en route ----------
   function apresRendu() {
     regrouperPermanents();
@@ -260,6 +312,7 @@
   });
   function demarrer() {
     creerBarre();
+    zoneDesBoutons();
     observateur.observe(document.body, { childList: true, subtree: true, characterData: true });
     apresRendu();
   }

@@ -306,8 +306,30 @@ html.android #plateau .lk .defs .carte { rotate: 0deg; }
 html.android #plateau .clash b { font-size: 1.9rem; }
 html.android #plateau .milieu::before { display: none; }
 
-/* Question et boutons tout en bas, sous le pouce. */
-html.android #plateau .ruban { grid-area: 10 / 1 / 11 / 12; border-radius: 0; border-width: 1px 0 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); gap: 6px; box-shadow: none; background: rgb(12 15 22 / .96); }
+/* Question et boutons tout en bas, sous le pouce. Par défaut, une seule
+   ligne de boutons qui défile de côté. En tirant la poignée vers le haut
+   (ou en la touchant), la zone s'agrandit par-dessus le plateau et montre
+   tous les boutons ; elle se replie au choix suivant. mobile.js tient la
+   hauteur de la rangée 10 (--android-ruban-h) égale à la zone repliée :
+   dépliée, la zone déborde vers le haut sans faire bouger le plateau. */
+html.android #v-partie #plateau { grid-template-rows: auto auto var(--android-ch) var(--android-ch) minmax(0, 1fr) var(--android-ch) var(--android-ch) auto auto var(--android-ruban-h, auto); }
+html.android #plateau .ruban {
+  grid-area: 10 / 1 / 11 / 12; align-self: end; position: relative; z-index: 20;
+  border-radius: 0; border-width: 1px 0 0; padding: 16px 8px calc(8px + env(safe-area-inset-bottom)); gap: 6px; box-shadow: none; background: rgb(12 15 22 / .97);
+}
+html.android #plateau .ruban .btns { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+html.android #plateau .ruban .btns::-webkit-scrollbar { display: none; }
+html.android #plateau .ruban .btns > button { flex: 0 0 auto; max-width: 72vw; }
+html.android #plateau .ruban .btns .sp { display: none; }
+html.android #plateau .ruban .btns > button.android-passer { order: -1; position: sticky; left: 0; z-index: 2; background: #10141d; box-shadow: 6px 0 10px rgb(12 15 22 / .97); }
+html.android.android-ruban-ouvert #plateau .ruban .btns > button.android-passer { position: static; box-shadow: none; }
+html.android.android-ruban-ouvert #plateau .ruban { max-height: calc(100dvh - 60px); overflow-y: auto; border-radius: 16px 16px 0 0; box-shadow: 0 -12px 30px rgb(0 0 0 / .75); }
+html.android.android-ruban-ouvert #plateau .ruban .btns { flex-wrap: wrap; overflow-x: visible; }
+html.android.android-ruban-ouvert #plateau .ruban .btns > button { flex: 1 1 auto; max-width: none; }
+html.android.android-ruban-ouvert #plateau .ruban .btns .sp { display: block; }
+.android-poignee { position: absolute; left: 0; right: 0; top: 0; height: 22px; touch-action: none; cursor: ns-resize; display: grid; place-items: center; }
+.android-poignee::before { content: ""; width: 44px; height: 5px; border-radius: 3px; background: var(--line); }
+html.android-ruban-ouvert .android-poignee::before { background: var(--brass); }
 html.android #plateau .ruban .prompt { font-size: .92rem; }
 html.android #v-partie #plateau .ruban button { min-height: 46px; font-size: .95rem; }
 
