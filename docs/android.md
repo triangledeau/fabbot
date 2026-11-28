@@ -829,6 +829,13 @@ reprenne sans rien demander.
   l'aperçu PC au format du Pixel 9 (deux manches jouées entières contre
   Dromai, captures relues). **Pas vérifié** : sur le téléphone (appui long,
   Retour, reprise après que l'appli a été tuée, match entier au doigt).
+- **Zone des boutons** (demande d'Antoine du 2026-11-28, après l'APK du
+  jalon 3) : repliée, une seule ligne de boutons qui défile de côté ; une
+  poignée en haut de la zone, tirée vers le haut (ou touchée), la déplie
+  par-dessus le plateau pour montrer tous les boutons ; elle se replie à la
+  décision suivante. « Passer » (ou « Fin de phase d'action », le bouton de
+  l'option « passer » du moteur) est toujours le premier, à gauche, et ne
+  défile pas.
 - **Bug de la page PC relevé** (pas corrigé : hors de ma zone) :
   `crates/ui/web/apprendre/apprendre.css` a une règle `.pv` qui n'est pas
   limitée au volet Apprendre ; elle s'applique aussi à l'aperçu de carte de
