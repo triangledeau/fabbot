@@ -745,18 +745,18 @@ d'Arsenal (`crates/ui/web/commun/navigation.js`, adresses `#…`).
 | Écran PC (adresse) | Ce qui marche sur Android | Ce qui marche autrement, et pourquoi | Ce qui ne marche pas | Captures relues |
 |---|---|---|---|---|
 | Accueil (`#accueil`) | les trois volets, Reprendre / Nouveau | tient sans défilement : trois bandeaux (16 % de la hauteur de l'écran), illustration centrée sur le visage, à droite, titre à gauche ; plus de texte dans les tuiles ; pied « Dernier tournoi » et ligne du bas (« relancez Jouer.bat ») retirés | | Pixel 9 (essai d'Antoine), aperçu PC à 412 × 851, 923 et 700 (2026-11-29) |
-| Nouveau match (`#nouveau-match`) | | | | |
+| Nouveau match (`#nouveau-match`) | la fenêtre (bouton « Nouveau » de l'accueil) : decks, niveau, manches, graine, Lancer | un réglage par ligne, nom au-dessus de la liste, listes et boutons de 44 à 48 points | | aperçu PC (2026-11-29) |
 | Préparation de la manche : qui commence, équipement, 40 cartes | qui commence, les 3 sources (dernier réglage, plan conseillé, proposition), activer et désactiver des exemplaires, équipement, rythme, niveau, Valider | toucher = un exemplaire de plus, appui long = un de moins (clic droit sur PC) ; la liste défile, le pied (compte, rythme, niveau, Retour, Valider) reste en bas | appui long à vérifier sur le téléphone | Pixel 9, aperçu PC (jalon 3) |
 | Partie (`#partie`) : plateau, main, chaîne de combat, journal, Annuler | tapis des deux joueurs, pile, chaîne, main, pitch, défense, cibles, options d'une carte, Annuler, journal | disposition de la maquette (section 10) ; carte en grand à l'appui long (fiche qui monte du bas) au lieu du survol, ou au toucher d'une carte sans action ; journal dans un tiroir (bouton en haut à droite) ; Annuler dans la barre du haut et dans les tiroirs ; permanents identiques regroupés dès 2 (×N) ; colonne de droite du PC rangée dans le menu ☰ | glisser une carte vers une zone : non vérifié au doigt (le toucher suffit pour tout) | Pixel 9, aperçu PC, une manche entière contre Dromai (jalon 3) |
-| Partie : conseil, évaluation, Bot contre Bot, signaler un bug | tout, dans le menu ☰ | le conseil s'affiche dans le menu : il faut l'ouvrir pour le lire | | Pixel 9, aperçu PC (jalon 3) |
+| Partie : conseil, évaluation, Bot contre Bot, signaler un bug | tout, dans le menu ☰ | le conseil s'affiche dans le menu : il faut l'ouvrir pour le lire ; un signalement de bug est aussi copié dans Téléchargements/Arsenal (`bug-….json`, à envoyer), car `sauvegardes/bugs/` est dans le dossier privé de l'appli | copie du signalement pas encore essayée sur le téléphone | Pixel 9, aperçu PC (jalon 3 ; signalement : jalon 4, pont simulé) |
 | Partie : sauvegarde, export et import | sauvegarde automatique après chaque coup ; Exporter (fichier `.json`) ; Importer une partie | le fichier exporté va dans Téléchargements/Arsenal (pont `ArsenalAndroid` vers Kotlin, message en bas de l'écran) ; Importer ouvre le sélecteur de fichiers d'Android | export et import pas encore essayés sur le téléphone | aperçu PC (pont simulé, jalon 4) |
 | Fin de manche et de match | fenêtre de fin, Manche suivante, Rejouer, Annuler, Exporter | « Manche suivante » aussi en haut de l'écran une fois la fenêtre fermée | | Pixel 9, aperçu PC (jalon 3) |
-| Mes decks (`#decks`), archives (`#archives`) | choix du deck (tuiles), ⋯, choix du bot, niveau, manches, Ajuster et lancer ; archives : Désarchiver, Supprimer | menu d'un deck (⋯ ou appui long) en feuille posée en bas, lignes de 48 points ; archives : boutons sous le nom ; tuiles de 50 points : visage du héros en fondu, tête de robot cochée pour « réglé pour le bot », compte du card-pool seulement s'il est incomplet ; le panneau « Partie contre le bot » est fixé en bas | | Pixel 9, aperçu PC (jalons 3 et 4) |
-| Nouveau deck, import FaBrary (`#nouveau-deck`) | choix du héros, filtres de classe, création du deck | héros 3 par ligne ; filtres sur une ligne qui défile de côté ; sous-titre « Choisis ton héros Young » retiré | import FaBrary : pas encore essayé au doigt | aperçu PC (jalon 4) |
-| Éditeur de deck (`#editeur`) | collection, recherche, filtres, ajout au deck, side, envies, équipement, déplacer, retirer, Annuler, Liste / Équilibrage / Vérifications, Enregistrer, Importer, Exporter (copier ou fichier) | un seul panneau à la fois, choisi en bas : « Cartes » (collection, 3 cartes par ligne) ou « Deck 40/40 » (tout le panneau défile d'un bloc) ; toucher une carte = +1 au deck (le clic du PC), appui long = menu de la carte (le clic droit) ; filtres repliés derrière un bouton « Filtres (n) » ; état « modifications non enregistrées » remplacé par un point jaune sur Enregistrer ; boutons − et + des lignes toujours visibles ; « Voir en grand » : carte puis texte dessous | Imprimer : jalon 6 ; copier dans le presse-papiers pas encore essayé sur le téléphone | aperçu PC (jalon 4) |
+| Mes decks (`#decks`), archives (`#archives`) | choix du deck (tuiles), ⋯, choix du bot, niveau, manches, Ajuster et lancer, Importer, Imprimer, Archives ; archives : Désarchiver, Supprimer | barre du haut sur une ligne : Accueil réduit à son icône, « ＋ Nouveau deck » retiré de la barre (la tuile « Nouveau deck » est juste dessous), « Importer », « Imprimer », « Archives » en libellés courts (la barre défilait de côté et cachait ces trois boutons) ; menu d'un deck (⋯ ou appui long) en feuille posée en bas, lignes de 48 points ; archives : boutons sous le nom ; tuiles de 50 points : visage du héros en fondu, tête de robot cochée pour « réglé pour le bot », compte du card-pool seulement s'il est incomplet ; le panneau « Partie contre le bot » est fixé en bas | | Pixel 9, aperçu PC (jalons 3 et 4) |
+| Nouveau deck, import FaBrary (`#nouveau-deck`, « Importer » de Jouer) | choix du héros, filtres de classe, création du deck ; import d'une liste FaBrary : nom rempli tout seul, Vérifier, Créer le deck | héros 3 par ligne ; filtres sur une ligne qui défile de côté ; sous-titre « Choisis ton héros Young » retiré ; bouton « Coller la liste copiée » au-dessus du champ (presse-papiers d'Android par le pont), l'appui long dans le champ marche aussi | import pas encore essayé sur le téléphone | aperçu PC, liste FaBrary de Hala importée jusqu'au deck créé (jalon 4) |
+| Éditeur de deck (`#editeur`) | collection, recherche, filtres, ajout au deck, side, envies, équipement, déplacer, retirer, Annuler, Liste / Équilibrage / Vérifications, Enregistrer, Importer, Exporter (copier ou fichier) | un seul panneau à la fois, choisi en bas : « Cartes » (collection, 3 cartes par ligne) ou « Deck 40/40 » (tout le panneau défile d'un bloc) ; toucher une carte = +1 au deck (le clic du PC), appui long = menu de la carte (le clic droit) ; filtres repliés derrière un bouton « Filtres (n) » ; état « modifications non enregistrées » remplacé par un point jaune sur Enregistrer ; boutons − et + des lignes toujours visibles ; « Voir en grand » : carte puis texte dessous | Imprimer : jalon 6 ; « Copier » et « Coller la liste copiée » (Remplacer la liste) pas encore essayés sur le téléphone | aperçu PC (jalon 4 ; presse-papiers : pont simulé) |
 | Imprimer (`#impression`) | | | | |
 | Entraîner (`#entrainer`), tournoi (`#tournoi`), apprentissage (`#apprentissage-bots`) | | | | |
-| Apprendre, didacticiel (`#apprendre`) | | | | |
+| Apprendre, didacticiel (`#apprendre`) | sommaire, chapitres, leçons, zooms sur les cartes, quiz, récapitulatifs, scènes jouées sur le vrai moteur (jouer, pitcher, défendre), Revoir, Recommencer, leçon suivante | le tapis (plan de 1 280 × 720) prend toute la largeur de l'écran, à l'échelle 0,32 environ (la page PC ne descend pas sous 0,4 : il débordait à droite) ; textes dessinés sur le tapis grossis (PV, ressources, étiquettes des zooms, noms des zones, « Cimetière » abrégé en « Cim. ») ; la liste du récapitulatif passe sous le tapis, à la taille du texte ; texte du guide sous le tapis, boutons tout en bas ; « Clique » devient « Touche » ; toucher un mot souligné = sa définition sous le texte (au lieu de l'infobulle au survol) ; appui long sur une carte = loupe | pas encore essayé sur le téléphone | aperçu PC : leçons 1.1, 1.3 (entière), 2.3, 3.5 (scène) (2026-11-29) |
 
 ### 9.2 Non repris
 
@@ -769,6 +769,7 @@ sur Android, avec la raison et ce qu'il faudrait pour la reprendre.
 | Partie : raccourcis clavier (1 à 9, P, A, C, Ctrl+Z) | pas de clavier | boutons équivalents : ceux du ruban, Annuler dans la barre, Conseil dans le menu |
 | Partie : la carte en grand au survol | pas de survol au doigt | appui long sur la carte (fiche) |
 | Éditeur : raccourcis (⇧ clic → side, Alt clic → envies, /, Ctrl+Z, Ctrl+S), glisser une carte vers une catégorie, aperçu au survol, curseur « Taille des cartes » | pas de clavier ni de souris ; le curseur ne sert à rien sur un écran étroit | menu de la carte (appui long) : ajouter au side ou aux envies, déplacer ; Annuler et Enregistrer dans la barre ; « Voir en grand » dans le menu |
+| Apprendre : la barre de progression des étapes, les flèches du clavier | la barre ne tient pas dans l'en-tête ; pas de clavier | « Étape n / N » reste écrit au-dessus des boutons ; « Continuer » et « Revoir » |
 | Éditeur : texte de l'état (« enregistré · data/decks/maison/… », « copie du deck du bot ») | ne tient pas dans la barre | point jaune sur Enregistrer s'il reste des modifications ; le bandeau « Copie du deck du bot » reste dans le panneau Deck |
 
 ## 10. Point de reprise
@@ -776,9 +777,9 @@ sur Android, avec la raison et ce qu'il faudrait pour la reprendre.
 À mettre à jour à chaque commit important, pour qu'une autre session
 reprenne sans rien demander.
 
-- **Dernière mise à jour** : 2026-11-29 (jalon 3 : tuiles de l'accueil en
-  bandeaux ; jalon 4 commencé : éditeur, decks, téléchargements).
-- **Jalon en cours** : 4 (le 3 est coché). Dernière branche `claude/wonderful-hypatia-6whhcr`
+- **Dernière mise à jour** : 2026-11-29 (jalon 4 : Apprendre, signalement
+  de bug, import FaBrary, presse-papiers, Nouveau match, barre de Jouer).
+- **Jalon en cours** : 4 (le 3 est coché). Dernière branche `claude/lucid-keller-v2bhgx`
   (nom imposé par la session).
 - **Retour d'Antoine sur l'APK du jalon 2** (2026-11-28) : « ça se lance ».
   Le reste n'est pas encore adapté, c'est attendu. Partie jouée jusqu'au
@@ -889,9 +890,9 @@ reprenne sans rien demander.
   deck, archives, menus et fenêtres des decks, téléchargements (pont
   `ArsenalAndroid` dans `ActiviteArsenal.kt`, fichiers dans
   Téléchargements/Arsenal) et import de fichier (`onShowFileChooser`).
-  Vérifié dans l'aperçu PC (pont simulé). **Reste du jalon 4** :
-  didacticiel « Apprendre », signalement de bug, import FaBrary au doigt,
-  presse-papiers, et l'essai de tout cela sur le téléphone.
+  Vérifié dans l'aperçu PC (pont simulé). Le reste (Apprendre,
+  signalement de bug, import FaBrary, presse-papiers) a été fait ensuite :
+  voir « Suite du jalon 4 » plus bas.
 - **Deuxième bug de la page PC relevé** (2026-11-29, pas corrigé : hors de
   ma zone) : même cause que `.pv` ci-dessous, la règle `.ct` de
   `crates/ui/web/apprendre/apprendre.css` (cartes du didacticiel, en
@@ -905,8 +906,24 @@ reprenne sans rien demander.
   la partie (`#detail`, classe `pv`), qui s'affiche alors en grand ovale
   rouge au milieu du plateau sur PC. Côté Android, `mobile.css` remet les
   valeurs touchées. Signalé à Antoine le 2026-11-28.
-- **Reste** : fin du jalon 4 (voir « Jalon 4 commencé » plus haut), puis
-  jalons 5 à 8.
+- **Suite du jalon 4** (2026-11-29, branche `claude/lucid-keller-v2bhgx`,
+  journal `docs/journal/2026-11-29-android-jalon-4.md`) : didacticiel
+  Apprendre adapté (tapis sur toute la largeur, textes du tapis grossis,
+  guide et boutons en bas, « Touche », définitions au toucher, loupe) ;
+  signalement de bug copié dans Téléchargements/Arsenal (route
+  `GET /android/bug?nom=bug-…` du serveur de l'appli) ; presse-papiers par
+  le pont Kotlin (`copier`, `coller` dans `ActiviteArsenal.kt`) et bouton
+  « Coller la liste copiée » dans les deux fenêtres d'import ; fenêtre
+  Nouveau match au doigt ; barre de Jouer sur une ligne. Tout vérifié dans
+  l'aperçu PC (pont simulé). Antoine a annoncé des retours sur le
+  téléphone, à traiter dès qu'il les envoie.
+- **Reste** : l'essai du jalon 4 sur le téléphone par Antoine (Apprendre,
+  import FaBrary avec « Coller », Copier, export de partie et de deck,
+  signalement de bug, Importer une partie) et ses retours ; puis jalons 5
+  à 8. Le jalon 4 sera coché après cet essai.
+- **Remarque sur la page PC** (pas dans ma zone, non corrigé) : la fenêtre
+  Nouveau match affiche les identifiants bruts (« ira », « b0 ») et
+  propose le niveau b0 par défaut, alors que Jouer propose B3.
 - **Lien de l'APK pour le téléphone** (depuis `main`, Release
   `arsenal-dernier`, section 5.3) :
   `https://github.com/triangledeau/fabbot/releases/download/arsenal-dernier/arsenal.apk`.
