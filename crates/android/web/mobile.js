@@ -318,8 +318,12 @@
   document.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse") return;
     cacherLoupe();
-    const c = e.target.closest && e.target.closest("#v-partie .carte, #d-zone .carte");
+    const c = e.target.closest && e.target.closest("#v-partie .carte, #d-zone .carte, #v-apprendre .ct");
     if (!c || c.classList.contains("cachee")) return;
+    // Didacticiel : la loupe seulement (pas de fiche), et seulement sur une
+    // carte dont l'image est chargée.
+    const didacticiel = c.classList.contains("ct");
+    if (didacticiel && !c.querySelector(":scope > img")) return;
     annulerAppui();
     const x = e.clientX, y = e.clientY;
     appui = {
@@ -327,7 +331,7 @@
         appui = null;
         // Le clic qui suit (au lever du doigt) n'agit pas sur la partie.
         ignorerClicJusqua = Infinity;
-        if (mode === "fiche") fiche(c); else montrerLoupe(c, x, y);
+        if (mode === "fiche" && !didacticiel) fiche(c); else montrerLoupe(c, x, y);
       }, APPUI_LONG[mode]),
     };
   }, true);
@@ -574,6 +578,70 @@
     }
   }
 
+  // ---------- Apprendre ----------
+  // Le tapis du didacticiel (1 280 × 720 unités) prend toute la largeur de
+  // l'écran : mobile.css lit cette échelle.
+  function echelleApprendre() {
+    html.style.setProperty("--android-ap-s", String(window.innerWidth / 1280));
+  }
+  // Le didacticiel dit « clique » : au doigt, on touche. Le texte du guide
+  // arrive mot à mot (un <span> par mot) : « Clique » et « sur » sont deux
+  // mots ; « Clique sur la carte » devient « Touche la carte ».
+  const CLIQUE = /^([Cc])lique$/;
+  function apprendreAuDoigt() {
+    const v = document.getElementById("v-apprendre");
+    if (!v || !v.querySelector(".ap-lecon")) return;
+    for (const m of v.querySelectorAll(".ap-dit .mt, .ap-consigne .mt")) {
+      const r = CLIQUE.exec(m.textContent);
+      if (!r) continue;
+      m.textContent = r[1] === "C" ? "Touche" : "touche";
+      const espace = m.nextSibling, sur = espace && espace.nextSibling;
+      if (espace && espace.nodeType === 3 && sur && sur.nodeType === 1 && sur.textContent === "sur") { espace.remove(); sur.remove(); }
+    }
+    for (const el of v.querySelectorAll(".ap-indice, .ap-q, .ap-dit, .ap-consigne")) {
+      for (const n of el.childNodes) {
+        if (n.nodeType === 3 && /[Cc]lique/.test(n.textContent)) {
+          n.textContent = n.textContent.replace(/([Cc])lique sur/g, (t, c) => (c === "C" ? "Touche" : "touche")).replace(/([Cc])lique/g, (t, c) => (c === "C" ? "Touche" : "touche"));
+        }
+      }
+    }
+    // Récapitulatif d'un chapitre : la liste, illisible à l'échelle du
+    // tapis, est recopiée sous le tapis, dans le guide.
+    const recap = v.querySelector(".ap-recap ol"), guide = v.querySelector("#ap-guide .ap-dit");
+    if (recap && guide && !guide.parentNode.querySelector(".android-recap")) {
+      const liste = recap.cloneNode(true);
+      liste.className = "android-recap";
+      for (const li of liste.children) li.removeAttribute("style");
+      guide.after(liste);
+    }
+    // Noms des zones : « Cimetière » ne tient pas entre deux zones.
+    for (const s of v.querySelectorAll(".ap-slot span")) if (s.textContent === "Cimetière") s.textContent = "Cim.";
+  }
+
+  // Toucher un mot du jeu (souligné) : sa définition sous le texte du
+  // guide ; le toucher encore la retire.
+  document.addEventListener("click", (e) => {
+    const m = e.target.closest && e.target.closest("#v-apprendre .ap-mot");
+    if (!m) return;
+    const guide = m.closest("#ap-guide");
+    if (!guide) return;
+    // Le mot seul, sans l'infobulle que la page PC ajoute dedans.
+    const mot = [...m.childNodes].filter((n) => !(n.classList && n.classList.contains("ap-def"))).map((n) => n.textContent).join("").trim();
+    const avant = guide.querySelector(".android-def");
+    const meme = avant && avant.dataset.mot === mot;
+    if (avant) avant.remove();
+    for (const x of guide.querySelectorAll(".ap-mot.android-actif")) x.classList.remove("android-actif");
+    if (meme) return;
+    const d = document.createElement("div");
+    d.className = "android-def";
+    d.dataset.mot = mot;
+    const b = document.createElement("b");
+    b.textContent = mot.charAt(0).toUpperCase() + mot.slice(1) + " : ";
+    d.append(b, m.dataset.def || "");
+    (guide.querySelector(".ap-retour") || guide.querySelector(".ap-choix") || guide.querySelector(".ap-consigne") || guide.querySelector(".ap-dit")).after(d);
+    m.classList.add("android-actif");
+  });
+
   // ---------- Mise en route ----------
   function apresRendu() {
     regrouperPermanents();
@@ -581,6 +649,7 @@
     tuilesAccueil();
     editeur();
     textesAuDoigt();
+    apprendreAuDoigt();
     const dk = document.getElementById("dk-vue");
     if (dk) tuilesDeDecks(dk);
   }
@@ -610,6 +679,8 @@
     // l'écran ne soit redessiné), pour que la liste ne saute pas.
     const prep = document.getElementById("preparation");
     if (prep) new MutationObserver(preparation).observe(prep, { childList: true });
+    echelleApprendre();
+    window.addEventListener("resize", echelleApprendre);
     creerBarre();
     zoneDesBoutons();
     optionCarteEnGrand();
