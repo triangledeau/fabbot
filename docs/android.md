@@ -371,6 +371,11 @@ Antoine (il le confiera à un autre agent).
   y consacrer d'effort ou de place à l'écran (score de match, passage
   d'une manche à l'autre) : une partie jouée jusqu'au bout suffit.
 
+- **2026-11-29 : la reprise de la partie après que l'appli a été fermée de
+  force n'intéresse pas Antoine** (« osef »). Elle n'est plus une condition
+  pour finir le jalon 3 et n'est pas à essayer. Le code de reprise
+  (`sauvegardes/en-cours.json`, jalon 1) reste en place.
+
 ## 6. Travailler sans coordinateur
 
 Antoine coordonne plusieurs agents qui ne se parlent pas. Ton seul moyen
@@ -653,7 +658,9 @@ pas fusionné. Coche-les ici au fur et à mesure.
     page sur PC, une partie complète contre B3 se joue dans le
     navigateur, les tests passent, fmt et clippy sont propres.
 
-- [ ] **Jalon 2 : premier APK qui démarre**
+- [x] **Jalon 2 : premier APK qui démarre** (2026-11-28, journal
+  `docs/journal/2026-11-28-android-jalon-2.md` ; partie jouée jusqu'au bout
+  sur le téléphone confirmée par Antoine le 2026-11-29)
   - Projet Gradle `android/`, activité unique, WebView, appel à
     `demarrer`, bouton Retour, `domStorageEnabled`, réseau limité à
     `127.0.0.1`, icône (l'emblème `android/icone/arsenal-embleme.png`,
@@ -668,7 +675,10 @@ pas fusionné. Coche-les ici au fur et à mesure.
     l'accueil s'affiche avec les fonds et le logo, une partie se lance
     et se joue jusqu'au bout (même si l'écran n'est pas encore adapté).
 
-- [ ] **Jalon 3 : la partie jouable au doigt**
+- [x] **Jalon 3 : la partie jouable au doigt** (2026-11-29, journaux
+  `docs/journal/2026-11-28-android-jalon-3.md`,
+  `2026-11-29-android-retours.md`, `2026-11-29-android-accueil.md` ;
+  reprise après que l'appli a été tuée non essayée, voir 5.3)
   - Adapter l'écran de partie (plateau, main, chaîne de combat, boutons,
     journal, préparation de la manche, fin de manche) dans `mobile.css`
     et `mobile.js` : carte agrandie au toucher, choix au doigt, pas de
@@ -768,12 +778,11 @@ reprenne sans rien demander.
 
 - **Dernière mise à jour** : 2026-11-29 (jalon 3 : tuiles de l'accueil en
   bandeaux ; jalon 4 commencé : éditeur, decks, téléchargements).
-- **Jalon en cours** : 3 (à cocher après l'essai d'Antoine) et 4. Dernière branche `claude/wonderful-hypatia-6whhcr`
+- **Jalon en cours** : 4 (le 3 est coché). Dernière branche `claude/wonderful-hypatia-6whhcr`
   (nom imposé par la session).
 - **Retour d'Antoine sur l'APK du jalon 2** (2026-11-28) : « ça se lance ».
-  Le reste n'est pas encore adapté, c'est attendu. Il n'a pas encore dit
-  s'il a joué une partie jusqu'au bout : le jalon 2 reste à cocher quand il
-  l'aura confirmé.
+  Le reste n'est pas encore adapté, c'est attendu. Partie jouée jusqu'au
+  bout confirmée le 2026-11-29 : jalon 2 coché.
 - **Demandes d'Antoine pour le jalon 3** (2026-11-28) :
   - partie : le tapis PC ne tient pas sur un téléphone ; chaque joueur a un
     carré 2 × 2 pour l'équipement, un autre pour deck / pitch / cimetière /
@@ -896,10 +905,8 @@ reprenne sans rien demander.
   la partie (`#detail`, classe `pv`), qui s'affiche alors en grand ovale
   rouge au milieu du plateau sur PC. Côté Android, `mobile.css` remet les
   valeurs touchées. Signalé à Antoine le 2026-11-28.
-- **Reste** : jalon 4 (voir « Jalon 4 commencé » plus haut) ; essai d'Antoine sur le Pixel 9 (APK construit depuis `main`) :
-  une partie entière au doigt, Annuler, appui long, Retour,
-  reprise après que l'appli a été tuée ; corrections d'après son retour ;
-  puis coche du jalon 3. Puis jalons 4 à 8.
+- **Reste** : fin du jalon 4 (voir « Jalon 4 commencé » plus haut), puis
+  jalons 5 à 8.
 - **Lien de l'APK pour le téléphone** (depuis `main`, Release
   `arsenal-dernier`, section 5.3) :
   `https://github.com/triangledeau/fabbot/releases/download/arsenal-dernier/arsenal.apk`.
@@ -910,10 +917,10 @@ reprenne sans rien demander.
 - **Prochaine commande** : aperçu sur PC `cargo run -p fab-android --bin
   apercu`, puis captures au format du Pixel 9 (412 × 851, rapport 2,625).
 - **Essai du jalon 3 sur le téléphone** (Antoine, 2026-11-29) : une partie
-  entière jouée au doigt, ok ; Annuler, ok. Reste à confirmer : la reprise
-  de la partie après que l'appli a été fermée de force.
-- **Questions en attente pour Antoine** : la reprise après avoir fermé
-  l'appli de force (dernière condition du jalon 3).
+  entière jouée au doigt, ok ; Annuler, ok. La reprise après que l'appli a
+  été fermée de force n'intéresse pas Antoine (« osef », section 5.3) :
+  **jalon 3 coché**.
+- **Questions en attente pour Antoine** : aucune.
 - **Bugs de règle ou de carte relevés** : aucun.
 
 ## 11. Message pour lancer la session suivante
