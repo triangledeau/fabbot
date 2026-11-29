@@ -561,6 +561,40 @@
     };
   }
 
+  // ---------- Signalement de bug ----------
+  // La page enregistre le signalement dans sauvegardes/bugs/, qui est sur
+  // le téléphone dans le dossier privé de l'appli : personne ne peut l'y
+  // lire. Après chaque signalement réussi, une copie part dans
+  // Téléchargements/Arsenal (route /android/bug du serveur de l'appli),
+  // pour qu'Antoine puisse l'envoyer.
+  function bugsVersTelechargements() {
+    const pont = window.ArsenalAndroid;
+    if (!pont || typeof pont.enregistrer !== "function" || window.fetch.android) return;
+    const f = window.fetch;
+    window.fetch = function (url, opts) {
+      const p = f.apply(this, arguments);
+      if (url !== "/api/bug" || !opts || opts.method !== "POST") return p;
+      p.then((r) => (r.ok ? r.clone().json() : null))
+        .then((v) => {
+          if (!v || !v.nom) return;
+          const nom = v.nom + ".json";
+          return f("/android/bug?nom=" + encodeURIComponent(v.nom))
+            .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+            .then((texte) => {
+              pont.enregistrer(nom, "application/json", btoa(unescape(encodeURIComponent(texte))));
+              // Le message de la page donne le chemin du dossier privé.
+              setTimeout(() => {
+                const m = document.getElementById("bug-msg");
+                if (m) m.textContent = "Enregistré. Copie dans Téléchargements/Arsenal : " + nom + ". Merci !";
+              }, 0);
+            });
+        })
+        .catch(() => alert("Signalement enregistré, mais sa copie dans Téléchargements a échoué."));
+      return p;
+    };
+    window.fetch.android = true;
+  }
+
   // ---------- Textes qui parlent de la souris ----------
   // Messages des decks et de l'éditeur : au doigt, le clic droit est
   // l'appui long, et on ne glisse pas de carte (le toucher l'ajoute).
@@ -675,6 +709,7 @@
   function demarrer() {
     avantLesAnimations();
     telechargementsVersAndroid();
+    bugsVersTelechargements();
     // Préparation : tout de suite après la reconstruction (avant que
     // l'écran ne soit redessiné), pour que la liste ne saute pas.
     const prep = document.getElementById("preparation");

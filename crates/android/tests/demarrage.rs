@@ -195,3 +195,24 @@ fn un_post_reussi_ecrit_la_sauvegarde() {
     assert_eq!(relu.reglages.deck, "bravo");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn un_signalement_de_bug_se_relit_par_son_nom_et_rien_d_autre() {
+    let d = dossier_vide("bugs");
+    let bugs = d.join("sauvegardes").join("bugs");
+    std::fs::create_dir_all(&bugs).unwrap();
+    std::fs::write(bugs.join("bug-123.json"), "{\"texte\":\"essai\"}").unwrap();
+    std::fs::write(d.join("secret.json"), "{}").unwrap();
+    // Seul test de ce fichier qui touche au dossier des signalements.
+    fab_ui::extras::utiliser_dossier_bugs(bugs);
+    let mut etat = preparer_etat(&d, None);
+    let lu = serveur::repondre("GET", "/android/bug?nom=bug-123", b"", &mut etat);
+    assert_eq!(lu.code, 200);
+    assert_eq!(lu.texte(), "{\"texte\":\"essai\"}");
+    for nom in ["../../secret", "secret", "bug-", "bug-12a", ""] {
+        let r = serveur::repondre("GET", &format!("/android/bug?nom={nom}"), b"", &mut etat);
+        assert_eq!(r.code, 400, "nom {nom:?}");
+    }
+    let absent = serveur::repondre("GET", "/android/bug?nom=bug-999", b"", &mut etat);
+    assert_eq!(absent.code, 404);
+}

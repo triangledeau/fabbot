@@ -666,3 +666,11 @@ html.android .ap-recap { left: 24px; right: 24px; top: 20px; bottom: 20px; width
 html.android .ap-recap h2 { font-size: 110px; margin: 0; }
 html.android .ap-recap ol { display: none; }
 html.android .android-recap { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; font-size: 1rem; line-height: 1.4; }
+
+/* Signaler un bug (menu ☰ de la partie, jalon 4) : texte d'aide lisible,
+   zone de saisie de toute la largeur, boutons au doigt. Une copie du
+   signalement part dans Téléchargements/Arsenal (mobile.js). */
+html.android #d-bug { width: calc(100vw - 16px); max-width: none; }
+html.android #d-bug .aide { font-size: .92rem; line-height: 1.4; }
+html.android #t-bug { width: 100%; box-sizing: border-box; font-size: 1rem; }
+html.android #f-bug > button { min-height: 48px; min-width: 120px; font-size: 1rem; }
