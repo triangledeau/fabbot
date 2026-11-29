@@ -909,8 +909,11 @@ reprenne sans rien demander.
   désinstaller l'ancien.
 - **Prochaine commande** : aperçu sur PC `cargo run -p fab-android --bin
   apercu`, puis captures au format du Pixel 9 (412 × 851, rapport 2,625).
-- **Questions en attente pour Antoine** : son essai du jalon 3 sur le
-  téléphone ; a-t-il joué une partie jusqu'au bout avec l'APK du jalon 2 ?
+- **Essai du jalon 3 sur le téléphone** (Antoine, 2026-11-29) : une partie
+  entière jouée au doigt, ok ; Annuler, ok. Reste à confirmer : la reprise
+  de la partie après que l'appli a été fermée de force.
+- **Questions en attente pour Antoine** : la reprise après avoir fermé
+  l'appli de force (dernière condition du jalon 3).
 - **Bugs de règle ou de carte relevés** : aucun.
 
 ## 11. Message pour lancer la session suivante
