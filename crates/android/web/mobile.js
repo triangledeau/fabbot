@@ -77,6 +77,74 @@
     }
   }
 
+  // ---------- Accueil : illustrations centrées sur le visage ----------
+  // L'illustration remplit la tuile ; on la zoome (deux fois la largeur de
+  // la tuile) et on place le point des yeux (table YEUX) au centre, sans
+  // jamais laisser voir le cadre de la carte : ni le bandeau du nom (15 %
+  // du haut de la carte), ni les bords (4 % de chaque côté). Un visage
+  // très haut sur la carte reste donc un peu au-dessus du centre.
+  const suivies = new WeakSet();
+  const tailleTuiles = new ResizeObserver((entrees) => { for (const e of entrees) cadrerTuile(e.target); });
+  // accueil.js pose l'image (style --art) quand la liste des héros arrive.
+  const imageTuiles = new MutationObserver((ms) => { for (const m of ms) cadrerTuile(m.target); });
+  function cadrerTuile(art) {
+    const m = (art.style.getPropertyValue("--art") || "").match(/\/large\/([^./'"]+)\./);
+    const W = art.clientWidth, H = art.clientHeight;
+    if (!m || !W || !H) return;
+    const [fx, fy] = YEUX[m[1]] || YEUX_DEFAUT;
+    const L = Math.max(W * 2, H * 1.6), Hc = L * 763 / 546;
+    const x = Math.min(-0.04 * L, Math.max(W - 0.96 * L, W / 2 - fx * L));
+    const y = Math.min(-0.15 * Hc, Math.max(H - 0.55 * Hc, H / 2 - fy * Hc));
+    art.style.setProperty("--android-taille", L.toFixed(1) + "px");
+    art.style.setProperty("--android-x", x.toFixed(1) + "px");
+    art.style.setProperty("--android-y", y.toFixed(1) + "px");
+  }
+  function tuilesAccueil() {
+    for (const art of document.querySelectorAll("#v-accueil .ht .pic .art")) {
+      if (!suivies.has(art)) {
+        suivies.add(art);
+        tailleTuiles.observe(art);
+        imageTuiles.observe(art, { attributes: true, attributeFilter: ["style"] });
+      }
+      cadrerTuile(art);
+    }
+  }
+
+  // ---------- Préparation de la manche (choix des 40 cartes) ----------
+  // La page PC reconstruit toute la liste à chaque toucher : la liste
+  // revenait en haut. On garde sa position tant qu'on reste à la même
+  // étape de la même manche.
+  const prepDefilement = { cle: null, haut: 0 };
+  document.addEventListener("scroll", (e) => {
+    if (e.target instanceof Element && e.target.matches("#preparation .abody")) prepDefilement.haut = e.target.scrollTop;
+  }, true);
+  function preparation() {
+    const s = document.getElementById("preparation");
+    // Au doigt, le « clic droit » de la page PC est l'appui long.
+    for (const t of s ? s.querySelectorAll(".toast") : []) {
+      if (t.textContent.includes("Clic droit")) t.textContent = t.textContent.replace("Clic droit", "Appui long");
+    }
+    const corps = s && s.querySelector(".abody");
+    if (!corps || corps.dataset.android) return;
+    corps.dataset.android = "1";
+    const e = typeof etat !== "undefined" && etat ? etat : null;
+    const cle = e && e.preparation ? `${e.match ? e.match.jouees : ""}|${e.preparation.etape}` : "";
+    if (cle === prepDefilement.cle) corps.scrollTop = prepDefilement.haut;
+    else { prepDefilement.cle = cle; prepDefilement.haut = 0; }
+    // Textes explicatifs retirés : de « Manche 1 · Départ : … · Le bot
+    // commence. », on garde qui commence ; les renvois aux règles entre
+    // parenthèses disparaissent.
+    const src = s.querySelector(".asrc");
+    if (src) {
+      const m = src.textContent.match(/(Vous commencez|Le bot commence|Le bot choisit qui commence)\./);
+      src.textContent = m ? m[0] : "";
+    }
+    for (const t of s.querySelectorAll(".aquestion > span, .eqslot > span")) {
+      const court = t.textContent.replace(/\s*\([^)]*\)\s*$/, "");
+      if (court !== t.textContent) t.textContent = court;
+    }
+  }
+
   // ---------- Partie ----------
   let barre = null;
   function creerBarre() {
@@ -163,10 +231,18 @@
   });
 
   // Appui long sur une carte (la vôtre, celle du bot, sur la chaîne, dans
-  // la pile…) : la fiche avec la carte en grand et son texte officiel.
-  // partie.js remplit #detail au survol ; on lui envoie ce survol.
-  const APPUI_LONG = 450;
-  let appui = null, ignorerClic = false;
+  // la pile…) : deux façons de la voir en grand, au choix dans le menu ☰
+  // (demande d'Antoine du 2026-11-29) :
+  // - « loupe » (par défaut) : la carte en grand au-dessus du doigt, tant
+  //   que le doigt reste immobile ; elle disparaît dès qu'il bouge ou se lève ;
+  // - « fiche » : la fiche qui monte du bas, avec la carte et son texte
+  //   officiel (partie.js remplit #detail au survol ; on lui envoie ce survol).
+  const CLE_MODE = "android-carte-en-grand";
+  let mode = "loupe";
+  try { if (localStorage.getItem(CLE_MODE) === "fiche") mode = "fiche"; } catch (err) { /* stockage indisponible : la loupe */ }
+  const APPUI_LONG = { loupe: 300, fiche: 450 };
+  // appui : carte touchée, en attente ; loupe : la loupe affichée.
+  let appui = null, loupe = null, ignorerClicJusqua = 0;
   function fiche(carte) {
     carte.dispatchEvent(new MouseEvent("mouseenter"));
     const d = document.getElementById("detail");
@@ -184,28 +260,105 @@
     d.scrollTop = 0;
     ouvrir("fiche");
   }
+  function montrerLoupe(carte, x, y) {
+    cacherLoupe();
+    const l = document.createElement("div");
+    l.className = "android-loupe";
+    l.setAttribute("aria-hidden", "true");
+    const img = carte.querySelector(":scope > img");
+    if (img && img.src) {
+      // L'image déjà chargée tout de suite, et par-dessus l'image « large »
+      // de LSS, plus nette, dès qu'elle arrive.
+      for (const src of [img.src, img.src.replace("/normal/", "/large/")]) {
+        if (src === l.lastChild?.src) continue;
+        const g = document.createElement("img");
+        g.alt = "";
+        g.referrerPolicy = "no-referrer";
+        g.addEventListener("error", () => g.remove(), { once: true });
+        g.src = src;
+        l.appendChild(g);
+      }
+      const p = carte.querySelector(".pastilles");
+      if (p) { const q = p.cloneNode(true); q.className = "android-loupe-pastilles"; l.appendChild(q); }
+    } else {
+      // Carte sans image : son cadre dessiné, agrandi.
+      const q = carte.cloneNode(true);
+      q.classList.remove("sel", "on", "jouable", "engage");
+      q.classList.add("android-loupe-carte");
+      l.appendChild(q);
+    }
+    // Au-dessus du doigt, sinon dessous ; jamais hors de l'écran.
+    const W = Math.min(window.innerWidth * 0.62, 280), H = W / 0.716;
+    const gauche = Math.min(Math.max(8, x - W / 2), window.innerWidth - W - 8);
+    let haut = y - H - 36;
+    if (haut < 8) haut = Math.min(y + 36, window.innerHeight - H - 8);
+    haut = Math.max(8, haut);
+    l.style.cssText = `left:${gauche}px;top:${haut}px;width:${W}px;height:${H}px;transform-origin:${x - gauche}px ${y - haut}px`;
+    document.body.appendChild(l);
+    loupe = { l, x, y };
+  }
+  function cacherLoupe() {
+    if (!loupe) return;
+    loupe.l.remove();
+    loupe = null;
+  }
   // Une fiche s'ouvre aussi au toucher simple d'une carte qui ne propose
   // aucune action (carte du bot, cimetière ouvert…) : rien d'autre à faire.
   function annulerAppui() { if (appui) { clearTimeout(appui.t); appui = null; } }
   document.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse") return;
+    cacherLoupe();
     const c = e.target.closest && e.target.closest("#v-partie .carte, #d-zone .carte");
     if (!c || c.classList.contains("cachee")) return;
     annulerAppui();
-    appui = { x: e.clientX, y: e.clientY, t: setTimeout(() => { appui = null; ignorerClic = true; fiche(c); }, APPUI_LONG) };
+    const x = e.clientX, y = e.clientY;
+    appui = {
+      x, y, t: setTimeout(() => {
+        appui = null;
+        // Le clic qui suit (au lever du doigt) n'agit pas sur la partie.
+        ignorerClicJusqua = Infinity;
+        if (mode === "fiche") fiche(c); else montrerLoupe(c, x, y);
+      }, APPUI_LONG[mode]),
+    };
   }, true);
-  document.addEventListener("pointermove", (e) => {
-    if (appui && Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > 10) annulerAppui();
-  }, true);
-  document.addEventListener("pointerup", annulerAppui, true);
-  document.addEventListener("pointercancel", annulerAppui, true);
-  // Le clic qui suit un appui long n'agit pas sur la partie.
+  function bouge(x, y) {
+    if (appui && Math.hypot(x - appui.x, y - appui.y) > 10) annulerAppui();
+    if (loupe && Math.hypot(x - loupe.x, y - loupe.y) > 8) cacherLoupe();
+  }
+  document.addEventListener("pointermove", (e) => bouge(e.clientX, e.clientY), true);
+  // Si la page défile sous le doigt, le navigateur n'envoie plus que ceux-là.
+  document.addEventListener("touchmove", (e) => { if (e.touches[0]) bouge(e.touches[0].clientX, e.touches[0].clientY); }, { capture: true, passive: true });
+  const fin = () => {
+    annulerAppui();
+    cacherLoupe();
+    if (ignorerClicJusqua === Infinity) ignorerClicJusqua = performance.now() + 500;
+  };
+  document.addEventListener("pointerup", fin, true);
+  document.addEventListener("pointercancel", fin, true);
+  window.addEventListener("scroll", cacherLoupe, true);
   document.addEventListener("click", (e) => {
-    if (!ignorerClic) return;
-    ignorerClic = false;
+    if (performance.now() >= ignorerClicJusqua) return;
+    ignorerClicJusqua = 0;
     e.preventDefault();
     e.stopPropagation();
   }, true);
+
+  // Le choix loupe / fiche, dans le menu ☰ (parmi les options de la partie).
+  function optionCarteEnGrand() {
+    const g = document.getElementById("gopts");
+    if (!g || g.querySelector("#android-o-fiche")) return;
+    const lab = document.createElement("label");
+    lab.title = "Sans cette case : la carte en grand au-dessus du doigt, tant qu'il reste immobile";
+    lab.innerHTML = '<input type="checkbox" id="android-o-fiche"> Appui long : fiche avec le texte de la carte';
+    const c = lab.querySelector("input");
+    c.checked = mode === "fiche";
+    c.addEventListener("change", () => {
+      mode = c.checked ? "fiche" : "loupe";
+      try { localStorage.setItem(CLE_MODE, mode); } catch (err) { /* réglage pour cette session seulement */ }
+    });
+    const avant = g.querySelector("button");
+    g.insertBefore(lab, avant);
+  }
   document.addEventListener("contextmenu", (e) => {
     if (e.target.closest && e.target.closest("#v-partie")) e.preventDefault();
   });
@@ -288,7 +441,7 @@
       const e = typeof etat !== "undefined" && etat ? etat : null;
       const k = e ? `${e.film_no}|${e.decision ? e.decision.genre : ""}` : "";
       if (k !== cle) { cle = k; deplier(false); }
-      // « Passer » toujours au même endroit : le premier bouton, à gauche,
+      // « Passer » toujours au même endroit : le dernier bouton, à droite,
       // qui ne défile pas avec les autres (mobile.css, .android-passer).
       const passe = e && e.decision ? e.decision.options.find((x) => x.passer) : null;
       for (const b of document.querySelectorAll("#options > button")) {
@@ -301,6 +454,7 @@
   function apresRendu() {
     regrouperPermanents();
     majTitre();
+    tuilesAccueil();
     const dk = document.getElementById("dk-vue");
     if (dk) tuilesDeDecks(dk);
   }
@@ -311,8 +465,13 @@
     requestAnimationFrame(() => { prevu = false; apresRendu(); });
   });
   function demarrer() {
+    // Préparation : tout de suite après la reconstruction (avant que
+    // l'écran ne soit redessiné), pour que la liste ne saute pas.
+    const prep = document.getElementById("preparation");
+    if (prep) new MutationObserver(preparation).observe(prep, { childList: true });
     creerBarre();
     zoneDesBoutons();
+    optionCarteEnGrand();
     observateur.observe(document.body, { childList: true, subtree: true, characterData: true });
     apresRendu();
   }
