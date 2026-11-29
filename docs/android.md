@@ -872,6 +872,9 @@ reprenne sans rien demander.
   centré ; visage aux deux tiers de la largeur, titre à gauche, centré en
   hauteur ; Reprendre / Nouveau en bas à gauche de Jouer (48 points de
   haut), le titre Jouer remonte alors en haut.
+- **Retour d'Antoine du 2026-11-29** : une fois l'équipement validé, la
+  liste de la préparation descend tout en bas, jusqu'à l'équipement du bot
+  qui vient d'être présenté (avant, elle revenait en haut).
 - **Jalon 4 commencé** (2026-11-29, même branche, à la demande d'Antoine
   alors que le jalon 3 attend encore sa coche) : éditeur de deck, nouveau
   deck, archives, menus et fenêtres des decks, téléchargements (pont
