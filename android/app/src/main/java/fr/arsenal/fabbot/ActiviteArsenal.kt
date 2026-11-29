@@ -2,14 +2,21 @@ package fr.arsenal.fabbot
 
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Base64
 import android.util.Log
 import android.view.Gravity
 import android.view.View
+import android.webkit.JavascriptInterface
 import android.webkit.JsResult
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -18,6 +25,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -38,6 +46,13 @@ class ActiviteArsenal : AppCompatActivity() {
     private lateinit var attente: TextView
     private var port: Int = 0
 
+    /** Réponse attendue par la page après le choix d'un fichier (`<input type="file">`). */
+    private var fichierAttendu: ValueCallback<Array<Uri>>? = null
+    private val choixFichier = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        fichierAttendu?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data))
+        fichierAttendu = null
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,6 +72,9 @@ class ActiviteArsenal : AppCompatActivity() {
         page.settings.allowContentAccess = false
         page.webViewClient = ClientPage()
         page.webChromeClient = ClientDialogues()
+        // Téléchargements de la page (sauvegarde, liste de deck, export de
+        // tournoi) : mobile.js les passe ici (voir Telechargements).
+        page.addJavascriptInterface(Telechargements(), "ArsenalAndroid")
         cadre.addView(page, FrameLayout.LayoutParams(-1, -1))
 
         attente = TextView(this)
@@ -191,6 +209,29 @@ class ActiviteArsenal : AppCompatActivity() {
             return true
         }
 
+        /** `<input type="file">` de la page (import d'une partie) : le sélecteur de fichiers d'Android. */
+        override fun onShowFileChooser(
+            vue: WebView,
+            reponse: ValueCallback<Array<Uri>>,
+            parametres: FileChooserParams
+        ): Boolean {
+            fichierAttendu?.onReceiveValue(null)
+            fichierAttendu = reponse
+            val intention = Intent(Intent.ACTION_GET_CONTENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                // Les fichiers .json n'ont souvent pas de type reconnu : tout montrer.
+                type = "*/*"
+            }
+            return try {
+                choixFichier.launch(Intent.createChooser(intention, getString(R.string.choisir_fichier)))
+                true
+            } catch (e: ActivityNotFoundException) {
+                fichierAttendu = null
+                Toast.makeText(this@ActiviteArsenal, R.string.pas_de_selecteur, Toast.LENGTH_SHORT).show()
+                false
+            }
+        }
+
         override fun onJsConfirm(view: WebView, adresse: String, message: String, reponse: JsResult): Boolean {
             AlertDialog.Builder(this@ActiviteArsenal)
                 .setMessage(message)
@@ -202,7 +243,52 @@ class ActiviteArsenal : AppCompatActivity() {
         }
     }
 
+    /**
+     * Pont appelé par `mobile.js` : la page crée un fichier (lien `download`
+     * vers un `blob:`), ce qu'une WebView ne sait pas enregistrer seule. Le
+     * fichier va dans Téléchargements/Arsenal (Android 10 et plus), ou dans
+     * le dossier Téléchargements propre à l'appli avant Android 10.
+     */
+    private inner class Telechargements {
+        @JavascriptInterface
+        fun enregistrer(nom: String, type: String, base64: String) {
+            val propre = nom.replace(Regex("[^A-Za-z0-9._ -]"), "_").trim('.', ' ').ifEmpty { "arsenal.txt" }.take(100)
+            val message = try {
+                val octets = Base64.decode(base64, Base64.DEFAULT)
+                if (octets.size > TAILLE_MAX) throw IllegalArgumentException("fichier trop gros")
+                ecrire(propre, type.ifEmpty { "application/octet-stream" }, octets)
+            } catch (e: Exception) {
+                Log.e(ETIQUETTE, "Téléchargement impossible : $propre", e)
+                "Impossible d’enregistrer « $propre »."
+            }
+            runOnUiThread { Toast.makeText(this@ActiviteArsenal, message, Toast.LENGTH_LONG).show() }
+        }
+
+        private fun ecrire(nom: String, type: String, octets: ByteArray): String {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val valeurs = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, nom)
+                    put(MediaStore.Downloads.MIME_TYPE, type)
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Arsenal")
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, valeurs)
+                    ?: throw IllegalStateException("MediaStore a refusé le fichier")
+                contentResolver.openOutputStream(uri).use { sortie ->
+                    (sortie ?: throw IllegalStateException("écriture refusée")).write(octets)
+                }
+                return "Enregistré dans Téléchargements/Arsenal : $nom"
+            }
+            val dossier = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: File(filesDir, "telechargements")
+            dossier.mkdirs()
+            File(dossier, nom).writeBytes(octets)
+            return "Enregistré dans le dossier de l’appli : ${dossier.absolutePath}/$nom"
+        }
+    }
+
     companion object {
+        /** Taille maximale d'un fichier enregistré depuis la page (les sauvegardes font quelques centaines de Ko). */
+        const val TAILLE_MAX = 16 * 1024 * 1024
+
         const val ETIQUETTE = "fab-android"
     }
 }

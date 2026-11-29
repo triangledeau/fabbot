@@ -553,3 +553,15 @@ html.android #dk-couche dialog { width: calc(100vw - 16px); max-width: none; max
 html.android #dk-couche .grand { flex-direction: column; align-items: center; }
 html.android #dk-couche .grand img { width: min(100%, 300px); }
 html.android #dk-couche .df button { min-height: 48px; }
+
+/* Nouveau deck : choix du héros, trois par ligne ; les filtres de classe
+   sur une seule ligne qui défile de côté. */
+html.android #dk-nouveau .hgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+html.android #dk-nouveau .filt { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+html.android #dk-nouveau .filt::-webkit-scrollbar { display: none; }
+html.android #dk-nouveau .filt > * { flex: none; }
+html.android #dk-nouveau .top .crumb, html.android #dk-archives .top .crumb { display: none; }
+/* Decks archivés : l'image, puis le nom, puis les boutons dessous. */
+html.android #dk-archives .arow { grid-template-columns: 64px minmax(0, 1fr); }
+html.android #dk-archives .arow .boutons { grid-column: 1 / -1; }
+html.android #dk-archives .arow .btn { min-height: 44px; }

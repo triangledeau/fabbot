@@ -521,12 +521,57 @@
     compte.classList.toggle("android-ok", !!jauge && !!jauge.querySelector(".m.ok"));
   }
 
+  // ---------- Téléchargements ----------
+  // La page enregistre un fichier en cliquant un lien <a download> vers un
+  // blob: (sauvegarde de partie, liste de deck, export de tournoi). Une
+  // WebView n'en fait rien : on passe le contenu à l'appli (pont
+  // ArsenalAndroid, ActiviteArsenal.kt), qui l'écrit dans Téléchargements.
+  // Dans l'aperçu sur PC, le pont n'existe pas : le navigateur télécharge.
+  function telechargementsVersAndroid() {
+    const pont = window.ArsenalAndroid;
+    if (!pont || typeof pont.enregistrer !== "function") return;
+    const clic = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      const href = this.href || "";
+      if (!this.hasAttribute("download") || !/^(blob|data):/.test(href)) return clic.call(this);
+      const nom = this.getAttribute("download") || "arsenal.txt";
+      fetch(href)
+        .then((r) => r.blob())
+        .then((b) => new Promise((ok, ko) => {
+          const l = new FileReader();
+          l.onload = () => ok([b.type, String(l.result).split(",")[1] || ""]);
+          l.onerror = () => ko(l.error);
+          l.readAsDataURL(b);
+        }))
+        .then(([type, base64]) => pont.enregistrer(nom, type, base64))
+        .catch(() => alert("Impossible d’enregistrer « " + nom + " »."));
+    };
+  }
+
+  // ---------- Textes qui parlent de la souris ----------
+  // Messages des decks et de l'éditeur : au doigt, le clic droit est
+  // l'appui long, et on ne glisse pas de carte (le toucher l'ajoute).
+  const TEXTES_AU_DOIGT = [
+    ["#dk-l-arch .vide", "(clic droit ou ⋯ sur sa tuile)", "(appui long ou ⋯ sur sa tuile)"],
+    ["#ed-dbody .tip", "Glisse une carte ici ou utilise le clic droit.", "Touche une carte dans « Cartes » ou fais un appui long dessus."],
+  ];
+  function textesAuDoigt() {
+    for (const [sel, de, vers] of TEXTES_AU_DOIGT) {
+      for (const el of document.querySelectorAll(sel)) {
+        for (const n of el.childNodes) {
+          if (n.nodeType === 3 && n.textContent.includes(de)) n.textContent = n.textContent.replace(de, vers);
+        }
+      }
+    }
+  }
+
   // ---------- Mise en route ----------
   function apresRendu() {
     regrouperPermanents();
     majTitre();
     tuilesAccueil();
     editeur();
+    textesAuDoigt();
     const dk = document.getElementById("dk-vue");
     if (dk) tuilesDeDecks(dk);
   }
@@ -551,6 +596,7 @@
   }
   function demarrer() {
     avantLesAnimations();
+    telechargementsVersAndroid();
     // Préparation : tout de suite après la reconstruction (avant que
     // l'écran ne soit redessiné), pour que la liste ne saute pas.
     const prep = document.getElementById("preparation");
