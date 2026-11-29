@@ -595,12 +595,60 @@
     window.fetch.android = true;
   }
 
+  // ---------- Presse-papiers ----------
+  // « Copier » (export d'une liste de deck) : la page appelle
+  // navigator.clipboard.writeText, que la WebView peut refuser ; avec le
+  // pont, c'est le presse-papiers d'Android qui reçoit le texte.
+  function pressePapiersAndroid() {
+    const pont = window.ArsenalAndroid;
+    if (!pont || typeof pont.copier !== "function") return;
+    const ecrire = (t) => (pont.copier(String(t)) ? Promise.resolve() : Promise.reject(new Error("copie refusée")));
+    try {
+      if (navigator.clipboard) Object.defineProperty(navigator.clipboard, "writeText", { value: ecrire, configurable: true });
+      else Object.defineProperty(navigator, "clipboard", { value: { writeText: ecrire }, configurable: true });
+    } catch (err) { /* la page garde son message d'échec */ }
+  }
+  // Importer une liste (FaBrary…) : un bouton « Coller » au-dessus du
+  // champ, plus simple que l'appui long dans le champ.
+  const CHAMPS_A_COLLER = ["#dk-i-texte", "#ed-imp"];
+  function lirePressePapiers() {
+    const pont = window.ArsenalAndroid;
+    if (pont && typeof pont.coller === "function") return Promise.resolve(pont.coller());
+    if (navigator.clipboard && navigator.clipboard.readText) return navigator.clipboard.readText();
+    return Promise.reject(new Error("presse-papiers indisponible"));
+  }
+  function boutonsColler() {
+    for (const sel of CHAMPS_A_COLLER) {
+      const champ = document.querySelector(sel);
+      if (!champ || champ.previousElementSibling?.classList.contains("android-coller")) continue;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn android-coller";
+      b.textContent = "Coller la liste copiée";
+      b.addEventListener("click", () => {
+        lirePressePapiers()
+          .then((t) => {
+            if (!t || !t.trim()) { alert("Le presse-papiers est vide : copie d’abord la liste (sur FaBrary : « Copy » → « Copy deck list »)."); return; }
+            champ.value = t;
+            champ.dispatchEvent(new Event("input", { bubbles: true }));
+          })
+          .catch(() => alert("Impossible de lire le presse-papiers : fais un appui long dans le champ, puis « Coller »."));
+      });
+      champ.before(b);
+    }
+  }
+
   // ---------- Textes qui parlent de la souris ----------
   // Messages des decks et de l'éditeur : au doigt, le clic droit est
   // l'appui long, et on ne glisse pas de carte (le toucher l'ajoute).
   const TEXTES_AU_DOIGT = [
     ["#dk-l-arch .vide", "(clic droit ou ⋯ sur sa tuile)", "(appui long ou ⋯ sur sa tuile)"],
     ["#ed-dbody .tip", "Glisse une carte ici ou utilise le clic droit.", "Touche une carte dans « Cartes » ou fais un appui long dessus."],
+    // Barre de Jouer : des libellés courts, pour qu'elle tienne sur une ligne.
+    ["#dk-b-importer", "Importer une liste", "Importer"],
+    ["#dk-b-imprimer", "Imprimer un deck", "Imprimer"],
+    ['#dk-vue .top a[href="#archives"]', "Decks archivés", "Archives"],
+    ["#dk-dlg-b .muted", "(Ctrl+Z pour revenir)", "(Annuler, dans la barre du haut, pour revenir)"],
   ];
   function textesAuDoigt() {
     for (const [sel, de, vers] of TEXTES_AU_DOIGT) {
@@ -684,6 +732,7 @@
     editeur();
     textesAuDoigt();
     apprendreAuDoigt();
+    boutonsColler();
     const dk = document.getElementById("dk-vue");
     if (dk) tuilesDeDecks(dk);
   }
@@ -710,6 +759,7 @@
     avantLesAnimations();
     telechargementsVersAndroid();
     bugsVersTelechargements();
+    pressePapiersAndroid();
     // Préparation : tout de suite après la reconstruction (avant que
     // l'écran ne soit redessiné), pour que la liste ne saute pas.
     const prep = document.getElementById("preparation");
