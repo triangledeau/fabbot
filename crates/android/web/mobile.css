@@ -690,3 +690,12 @@ html.android #f-bug > button { min-height: 48px; min-width: 120px; font-size: 1r
 html.android .android-coller { display: block; width: 100%; min-height: 48px; margin: 8px 0; font-size: 1rem; }
 html.android #dk-i-texte, html.android #ed-imp { min-height: 34dvh; font-size: .95rem; }
 html.android #dk-i-nom { min-height: 44px; font-size: 1rem; }
+
+/* Nouveau match (bouton « Nouveau » de l'accueil, #nouveau-match) : chaque
+   réglage sur sa ligne, le nom au-dessus de la liste, listes et boutons
+   au doigt. */
+html.android #d-nouvelle { width: calc(100vw - 16px); max-width: none; }
+html.android #f-nouvelle label { display: grid; gap: 4px; margin: 0 0 10px; }
+html.android #f-nouvelle select, html.android #f-nouvelle input { width: 100%; margin: 0; min-height: 44px; font-size: 1rem; box-sizing: border-box; }
+html.android #f-nouvelle .aide { font-size: .92rem; line-height: 1.4; }
+html.android #f-nouvelle > button { min-height: 48px; min-width: 120px; font-size: 1rem; }
