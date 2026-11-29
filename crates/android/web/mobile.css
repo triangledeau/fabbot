@@ -84,6 +84,16 @@ html.android .homefoot { display: none; }
 html.android .dkz .top { gap: 8px; padding: 6px 10px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 html.android .dkz .top .crumb, html.android .dkz .top .dossier, html.android .dkz .top .sp { display: none; }
 html.android .dkz .top .btn { min-height: 44px; flex: none; }
+/* Jouer : la barre tient sur une ligne (elle défilait de côté et cachait
+   Importer, Imprimer et Archives). Accueil réduit à son icône ; « ＋ Nouveau
+   deck » retiré de la barre : la tuile « Nouveau deck » est juste dessous.
+   Libellés raccourcis par mobile.js. */
+html.android #dk-vue .top { gap: 6px; }
+html.android #dk-vue .top .home-btn { font-size: 0; width: 44px; padding: 0; justify-content: center; }
+html.android #dk-vue .top .home-btn svg { width: 20px; height: 20px; margin: 0; }
+html.android #dk-vue .top a[href="#nouveau-deck"] { display: none; }
+html.android #dk-vue .top h1 { margin-right: auto; }
+html.android #dk-vue .top .btn:not(.home-btn) { padding: 0 11px; }
 html.android .dkz .pbody { padding: 10px 10px 240px; }
 html.android .dkz .lib { grid-template-columns: minmax(0, 1fr); gap: 0; }
 html.android .dkz .libsec + .libsec { margin-top: 12px; }
@@ -565,3 +575,127 @@ html.android #dk-nouveau .top .crumb, html.android #dk-archives .top .crumb { di
 html.android #dk-archives .arow { grid-template-columns: 64px minmax(0, 1fr); }
 html.android #dk-archives .arow .boutons { grid-column: 1 / -1; }
 html.android #dk-archives .arow .btn { min-height: 44px; }
+
+/* ======================================================================
+   Apprendre (#apprendre, jalon 4). Le tapis du didacticiel est un plan
+   fixe de 1 280 × 720 que la page PC réduit au plus à 40 % : sur un
+   téléphone en portrait, il débordait à droite. Ici il prend toute la
+   largeur de l'écran (échelle --android-ap-s, calculée par mobile.js,
+   environ 0,32). Les textes dessinés sur le tapis sont donc grossis,
+   en unités du tapis, pour rester lisibles à cette échelle. Le texte
+   du guide suit le tapis ; ses boutons sont en bas, sous le pouce.
+   ====================================================================== */
+html.android #v-apprendre {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html.android #v-apprendre img { -webkit-user-drag: none; }
+/* Sommaire : le sous-titre ne passe plus sous le bouton Accueil ; lignes
+   des leçons assez hautes pour un doigt. */
+html.android .ap { padding: 10px 12px 24px; }
+html.android .ap-hero { padding: 64px 18px 20px; }
+html.android .ap-hero .home-btn { min-height: 44px; }
+html.android .ap-pas { min-height: 44px; }
+html.android .ap-couv { overflow-x: auto; }
+html.android .ap-couv summary { min-height: 44px; display: flex; align-items: center; }
+
+/* Leçon : une colonne de la hauteur de l'écran. */
+html.android .ap-lecon { display: flex; flex-direction: column; min-height: 100dvh; padding: 0; }
+html.android .ap-tete { flex-wrap: nowrap; gap: 10px; padding: 8px 12px 0; margin: 0; }
+html.android .ap-tete h1 { min-width: 0; font-size: .98rem; line-height: 1.2; }
+html.android #ap-somm { flex: none; min-height: 44px; }
+html.android .ap-prog { display: none; }
+html.android .ap-scene-cadre {
+  flex: none;
+  width: 100vw !important;
+  /* 14 points de plus sous le tapis : le nom des zones du bas (écrit
+     sous la zone) n'est pas coupé. */
+  height: calc(720px * var(--android-ap-s, .32) + 14px) !important;
+  margin: 8px 0 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html.android .ap-tapis { transform: scale(var(--android-ap-s, .32)) !important; border-radius: 0; border-left: 0; border-right: 0; }
+html.android .ap-guide {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 14px 14px calc(12px + env(safe-area-inset-bottom));
+  min-height: 0;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid rgb(255 216 74 / .22);
+}
+html.android .ap-dit { font-size: 1.06rem; line-height: 1.45; }
+html.android .ap-consigne { font-size: 1rem; }
+html.android .ap-bas { margin-top: auto; padding-top: 12px; gap: 8px; }
+html.android .ap-bas .ap-cr { font-size: .72rem; }
+html.android .ap-actions { width: 100%; margin-left: 0; flex-wrap: nowrap; }
+html.android .ap-actions .btn { min-height: 48px; flex: 1; justify-content: center; text-align: center; }
+html.android .ap-actions [data-nav="suiv"], html.android .ap-actions .primary { flex: 2; padding: 10px 12px; }
+html.android .ap-indice { flex: 2; text-align: center; }
+html.android .ap-choix .btn { min-height: 48px; }
+html.android .ap-choix.ligne .btn { flex: 1 1 auto; }
+/* Définition d'un mot du jeu (toucher le mot) : l'infobulle de la page PC
+   sortait de l'écran ; mobile.js l'affiche sous le texte du guide. */
+html.android #v-apprendre .ap-def { display: none !important; }
+html.android .android-def { margin-top: 10px; padding: 10px 14px; border: 1px solid var(--brass); border-radius: 10px; background: #0b0f17; font-size: 1rem; line-height: 1.4; }
+html.android .android-def b { color: #fff3c4; }
+html.android .ap-mot.android-actif { background: rgb(255 216 74 / .16); border-radius: 4px; }
+
+/* Textes du tapis, en unités du tapis (× 0,32 à l'écran). */
+html.android .ct .cadre .nom { font-size: 26px; }
+html.android .ct .cadre .vals { font-size: 26px; }
+html.android .ct.appel::after { font-size: 64px; top: -78px; }
+html.android .ct.appel { animation-name: android-ap-appel; }
+@keyframes android-ap-appel { 0%, 100% { box-shadow: 0 0 0 8px var(--brass), 0 0 40px rgb(255 216 74 / .6); } 50% { box-shadow: 0 0 0 10px #fff2b0, 0 0 70px rgb(255 216 74 / .95); } }
+html.android .ct.jouable { box-shadow: 0 0 0 8px var(--brass), 0 0 40px rgb(255 216 74 / .6); }
+@keyframes android-ap-fleche { 50% { top: -62px; } }
+html.android .ct.appel::after { animation-name: android-ap-fleche; }
+html.android .pv { font-size: 42px; bottom: -30px; padding: 4px 22px 4px 10px; border-width: 4px; }
+html.android .pv .ico { width: 44px; height: 44px; }
+html.android .ap-jauge, html.android .ap-points { font-size: 50px; border-width: 4px; padding: 8px 26px 8px 14px; }
+html.android .ap-jauge .ico { width: 58px; height: 58px; }
+html.android .ap-jauge span, html.android .ap-points span { font-size: 38px; }
+html.android .ap-points .pa { width: 44px; height: 44px; }
+html.android .ap-flot { font-size: 90px; }
+html.android .ap-flot.gain, html.android .ap-flot.bloque { font-size: 70px; }
+html.android .ap-flot .ico { width: 70px; height: 70px; }
+html.android .ap-bulle { font-size: 44px; border-width: 4px; padding: 4px 18px 4px 8px; }
+html.android .ap-bulle .ico { width: 50px; height: 50px; }
+html.android .ap-zoom .etiq { font-size: 48px; max-width: 640px; padding: 10px 22px; border-width: 3px; }
+html.android .ap-slot span { font-size: 32px; line-height: 38px; letter-spacing: 0; padding: 2px 12px; }
+html.android .ap-fin h2 { font-size: 80px; }
+html.android .ap-fin p { font-size: 46px; }
+html.android .ap-fin .sceau { font-size: 160px; }
+/* Récapitulatif : la liste passe sous le tapis, dans le guide (mobile.js),
+   à la taille du texte ; le tapis garde « À retenir » en grand. */
+html.android .ap-recap { left: 24px; right: 24px; top: 20px; bottom: 20px; width: auto; display: grid; place-content: center; }
+html.android .ap-recap h2 { font-size: 110px; margin: 0; }
+html.android .ap-recap ol { display: none; }
+html.android .android-recap { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; font-size: 1rem; line-height: 1.4; }
+
+/* Signaler un bug (menu ☰ de la partie, jalon 4) : texte d'aide lisible,
+   zone de saisie de toute la largeur, boutons au doigt. Une copie du
+   signalement part dans Téléchargements/Arsenal (mobile.js). */
+html.android #d-bug { width: calc(100vw - 16px); max-width: none; }
+html.android #d-bug .aide { font-size: .92rem; line-height: 1.4; }
+html.android #t-bug { width: 100%; box-sizing: border-box; font-size: 1rem; }
+html.android #f-bug > button { min-height: 48px; min-width: 120px; font-size: 1rem; }
+
+/* Importer une liste : le bouton « Coller la liste copiée » (mobile.js),
+   au-dessus du champ ; le champ assez haut pour voir la liste. */
+html.android .android-coller { display: block; width: 100%; min-height: 48px; margin: 8px 0; font-size: 1rem; }
+html.android #dk-i-texte, html.android #ed-imp { min-height: 34dvh; font-size: .95rem; }
+html.android #dk-i-nom { min-height: 44px; font-size: 1rem; }
+
+/* Nouveau match (bouton « Nouveau » de l'accueil, #nouveau-match) : chaque
+   réglage sur sa ligne, le nom au-dessus de la liste, listes et boutons
+   au doigt. */
+html.android #d-nouvelle { width: calc(100vw - 16px); max-width: none; }
+html.android #f-nouvelle label { display: grid; gap: 4px; margin: 0 0 10px; }
+html.android #f-nouvelle select, html.android #f-nouvelle input { width: 100%; margin: 0; min-height: 44px; font-size: 1rem; box-sizing: border-box; }
+html.android #f-nouvelle .aide { font-size: .92rem; line-height: 1.4; }
+html.android #f-nouvelle > button { min-height: 48px; min-width: 120px; font-size: 1rem; }

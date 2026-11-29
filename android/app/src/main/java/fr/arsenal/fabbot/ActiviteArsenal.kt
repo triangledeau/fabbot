@@ -2,6 +2,8 @@ package fr.arsenal.fabbot
 
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Color
@@ -250,6 +252,33 @@ class ActiviteArsenal : AppCompatActivity() {
      * le dossier Téléchargements propre à l'appli avant Android 10.
      */
     private inner class Telechargements {
+        /**
+         * Presse-papiers d'Android, pour `mobile.js` : le bouton « Copier »
+         * de la page (liste de deck) passe par ici, la WebView pouvant
+         * refuser `navigator.clipboard`. Rend `false` en cas d'échec.
+         */
+        @JavascriptInterface
+        fun copier(texte: String): Boolean = try {
+            val presse = ContextCompat.getSystemService(this@ActiviteArsenal, ClipboardManager::class.java)
+                ?: throw IllegalStateException("presse-papiers absent")
+            presse.setPrimaryClip(ClipData.newPlainText("Arsenal", texte))
+            true
+        } catch (e: Exception) {
+            Log.e(ETIQUETTE, "Copie impossible", e)
+            false
+        }
+
+        /** Le texte du presse-papiers (bouton « Coller » des imports de liste), ou "" s'il n'y en a pas. */
+        @JavascriptInterface
+        fun coller(): String = try {
+            val presse = ContextCompat.getSystemService(this@ActiviteArsenal, ClipboardManager::class.java)
+            val clip = presse?.primaryClip
+            if (clip == null || clip.itemCount == 0) "" else clip.getItemAt(0).coerceToText(this@ActiviteArsenal)?.toString().orEmpty()
+        } catch (e: Exception) {
+            Log.e(ETIQUETTE, "Lecture du presse-papiers impossible", e)
+            ""
+        }
+
         @JavascriptInterface
         fun enregistrer(nom: String, type: String, base64: String) {
             val propre = nom.replace(Regex("[^A-Za-z0-9._ -]"), "_").trim('.', ' ').ifEmpty { "arsenal.txt" }.take(100)

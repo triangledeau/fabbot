@@ -28,6 +28,7 @@ pub fn repondre(methode: &str, requete: &str, corps: &[u8], etat: &mut Etat) -> 
     match (methode, chemin) {
         ("GET", "/android/mobile.css") => fichier(CSS, MOBILE_CSS),
         ("GET", "/android/mobile.js") => fichier(JS, MOBILE_JS),
+        ("GET", "/android/bug") => bug(requete),
         ("GET", "/outils/dos-de-carte") if donnees::DOS_DE_CARTE.is_some() => {
             let (octets, type_contenu) = donnees::DOS_DE_CARTE.expect("vérifié juste avant");
             Reponse {
@@ -52,6 +53,43 @@ pub fn repondre(methode: &str, requete: &str, corps: &[u8], etat: &mut Etat) -> 
             }
             rep
         }
+    }
+}
+
+/// Un signalement de bug enregistré (`GET /android/bug?nom=bug-…`). Sur le
+/// téléphone, `sauvegardes/bugs/` est dans le dossier privé de l'appli,
+/// qu'Antoine ne peut pas ouvrir : `mobile.js` lit le fichier ici et en
+/// dépose une copie dans Téléchargements/Arsenal.
+fn bug(requete: &str) -> Reponse {
+    let nom = requete
+        .split_once('?')
+        .map(|(_, q)| q)
+        .unwrap_or("")
+        .split('&')
+        .find_map(|p| p.strip_prefix("nom="))
+        .unwrap_or("");
+    // Seulement les noms produits par fab_ui::extras::signaler (bug-<millisecondes>) :
+    // rien d'autre du dossier ne peut être lu par ce chemin.
+    let valide = nom
+        .strip_prefix("bug-")
+        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    if !valide {
+        return erreur(400, "nom de signalement invalide");
+    }
+    match std::fs::read(fab_ui::extras::dossier_bugs().join(format!("{nom}.json"))) {
+        Ok(octets) => fichier("application/json; charset=utf-8", &octets),
+        Err(_) => erreur(404, &format!("signalement {nom} introuvable")),
+    }
+}
+
+/// Une erreur au format des routes `/api/…` de la page : `{"erreur": …}`.
+fn erreur(code: u16, message: &str) -> Reponse {
+    Reponse {
+        code,
+        type_contenu: "application/json; charset=utf-8",
+        corps: serde_json::json!({ "erreur": message })
+            .to_string()
+            .into_bytes(),
     }
 }
 

@@ -318,8 +318,12 @@
   document.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse") return;
     cacherLoupe();
-    const c = e.target.closest && e.target.closest("#v-partie .carte, #d-zone .carte");
+    const c = e.target.closest && e.target.closest("#v-partie .carte, #d-zone .carte, #v-apprendre .ct");
     if (!c || c.classList.contains("cachee")) return;
+    // Didacticiel : la loupe seulement (pas de fiche), et seulement sur une
+    // carte dont l'image est chargée.
+    const didacticiel = c.classList.contains("ct");
+    if (didacticiel && !c.querySelector(":scope > img")) return;
     annulerAppui();
     const x = e.clientX, y = e.clientY;
     appui = {
@@ -327,7 +331,7 @@
         appui = null;
         // Le clic qui suit (au lever du doigt) n'agit pas sur la partie.
         ignorerClicJusqua = Infinity;
-        if (mode === "fiche") fiche(c); else montrerLoupe(c, x, y);
+        if (mode === "fiche" && !didacticiel) fiche(c); else montrerLoupe(c, x, y);
       }, APPUI_LONG[mode]),
     };
   }, true);
@@ -557,12 +561,94 @@
     };
   }
 
+  // ---------- Signalement de bug ----------
+  // La page enregistre le signalement dans sauvegardes/bugs/, qui est sur
+  // le téléphone dans le dossier privé de l'appli : personne ne peut l'y
+  // lire. Après chaque signalement réussi, une copie part dans
+  // Téléchargements/Arsenal (route /android/bug du serveur de l'appli),
+  // pour qu'Antoine puisse l'envoyer.
+  function bugsVersTelechargements() {
+    const pont = window.ArsenalAndroid;
+    if (!pont || typeof pont.enregistrer !== "function" || window.fetch.android) return;
+    const f = window.fetch;
+    window.fetch = function (url, opts) {
+      const p = f.apply(this, arguments);
+      if (url !== "/api/bug" || !opts || opts.method !== "POST") return p;
+      p.then((r) => (r.ok ? r.clone().json() : null))
+        .then((v) => {
+          if (!v || !v.nom) return;
+          const nom = v.nom + ".json";
+          return f("/android/bug?nom=" + encodeURIComponent(v.nom))
+            .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+            .then((texte) => {
+              pont.enregistrer(nom, "application/json", btoa(unescape(encodeURIComponent(texte))));
+              // Le message de la page donne le chemin du dossier privé.
+              setTimeout(() => {
+                const m = document.getElementById("bug-msg");
+                if (m) m.textContent = "Enregistré. Copie dans Téléchargements/Arsenal : " + nom + ". Merci !";
+              }, 0);
+            });
+        })
+        .catch(() => alert("Signalement enregistré, mais sa copie dans Téléchargements a échoué."));
+      return p;
+    };
+    window.fetch.android = true;
+  }
+
+  // ---------- Presse-papiers ----------
+  // « Copier » (export d'une liste de deck) : la page appelle
+  // navigator.clipboard.writeText, que la WebView peut refuser ; avec le
+  // pont, c'est le presse-papiers d'Android qui reçoit le texte.
+  function pressePapiersAndroid() {
+    const pont = window.ArsenalAndroid;
+    if (!pont || typeof pont.copier !== "function") return;
+    const ecrire = (t) => (pont.copier(String(t)) ? Promise.resolve() : Promise.reject(new Error("copie refusée")));
+    try {
+      if (navigator.clipboard) Object.defineProperty(navigator.clipboard, "writeText", { value: ecrire, configurable: true });
+      else Object.defineProperty(navigator, "clipboard", { value: { writeText: ecrire }, configurable: true });
+    } catch (err) { /* la page garde son message d'échec */ }
+  }
+  // Importer une liste (FaBrary…) : un bouton « Coller » au-dessus du
+  // champ, plus simple que l'appui long dans le champ.
+  const CHAMPS_A_COLLER = ["#dk-i-texte", "#ed-imp"];
+  function lirePressePapiers() {
+    const pont = window.ArsenalAndroid;
+    if (pont && typeof pont.coller === "function") return Promise.resolve(pont.coller());
+    if (navigator.clipboard && navigator.clipboard.readText) return navigator.clipboard.readText();
+    return Promise.reject(new Error("presse-papiers indisponible"));
+  }
+  function boutonsColler() {
+    for (const sel of CHAMPS_A_COLLER) {
+      const champ = document.querySelector(sel);
+      if (!champ || champ.previousElementSibling?.classList.contains("android-coller")) continue;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn android-coller";
+      b.textContent = "Coller la liste copiée";
+      b.addEventListener("click", () => {
+        lirePressePapiers()
+          .then((t) => {
+            if (!t || !t.trim()) { alert("Le presse-papiers est vide : copie d’abord la liste (sur FaBrary : « Copy » → « Copy deck list »)."); return; }
+            champ.value = t;
+            champ.dispatchEvent(new Event("input", { bubbles: true }));
+          })
+          .catch(() => alert("Impossible de lire le presse-papiers : fais un appui long dans le champ, puis « Coller »."));
+      });
+      champ.before(b);
+    }
+  }
+
   // ---------- Textes qui parlent de la souris ----------
   // Messages des decks et de l'éditeur : au doigt, le clic droit est
   // l'appui long, et on ne glisse pas de carte (le toucher l'ajoute).
   const TEXTES_AU_DOIGT = [
     ["#dk-l-arch .vide", "(clic droit ou ⋯ sur sa tuile)", "(appui long ou ⋯ sur sa tuile)"],
     ["#ed-dbody .tip", "Glisse une carte ici ou utilise le clic droit.", "Touche une carte dans « Cartes » ou fais un appui long dessus."],
+    // Barre de Jouer : des libellés courts, pour qu'elle tienne sur une ligne.
+    ["#dk-b-importer", "Importer une liste", "Importer"],
+    ["#dk-b-imprimer", "Imprimer un deck", "Imprimer"],
+    ['#dk-vue .top a[href="#archives"]', "Decks archivés", "Archives"],
+    ["#dk-dlg-b .muted", "(Ctrl+Z pour revenir)", "(Annuler, dans la barre du haut, pour revenir)"],
   ];
   function textesAuDoigt() {
     for (const [sel, de, vers] of TEXTES_AU_DOIGT) {
@@ -574,6 +660,70 @@
     }
   }
 
+  // ---------- Apprendre ----------
+  // Le tapis du didacticiel (1 280 × 720 unités) prend toute la largeur de
+  // l'écran : mobile.css lit cette échelle.
+  function echelleApprendre() {
+    html.style.setProperty("--android-ap-s", String(window.innerWidth / 1280));
+  }
+  // Le didacticiel dit « clique » : au doigt, on touche. Le texte du guide
+  // arrive mot à mot (un <span> par mot) : « Clique » et « sur » sont deux
+  // mots ; « Clique sur la carte » devient « Touche la carte ».
+  const CLIQUE = /^([Cc])lique$/;
+  function apprendreAuDoigt() {
+    const v = document.getElementById("v-apprendre");
+    if (!v || !v.querySelector(".ap-lecon")) return;
+    for (const m of v.querySelectorAll(".ap-dit .mt, .ap-consigne .mt")) {
+      const r = CLIQUE.exec(m.textContent);
+      if (!r) continue;
+      m.textContent = r[1] === "C" ? "Touche" : "touche";
+      const espace = m.nextSibling, sur = espace && espace.nextSibling;
+      if (espace && espace.nodeType === 3 && sur && sur.nodeType === 1 && sur.textContent === "sur") { espace.remove(); sur.remove(); }
+    }
+    for (const el of v.querySelectorAll(".ap-indice, .ap-q, .ap-dit, .ap-consigne")) {
+      for (const n of el.childNodes) {
+        if (n.nodeType === 3 && /[Cc]lique/.test(n.textContent)) {
+          n.textContent = n.textContent.replace(/([Cc])lique sur/g, (t, c) => (c === "C" ? "Touche" : "touche")).replace(/([Cc])lique/g, (t, c) => (c === "C" ? "Touche" : "touche"));
+        }
+      }
+    }
+    // Récapitulatif d'un chapitre : la liste, illisible à l'échelle du
+    // tapis, est recopiée sous le tapis, dans le guide.
+    const recap = v.querySelector(".ap-recap ol"), guide = v.querySelector("#ap-guide .ap-dit");
+    if (recap && guide && !guide.parentNode.querySelector(".android-recap")) {
+      const liste = recap.cloneNode(true);
+      liste.className = "android-recap";
+      for (const li of liste.children) li.removeAttribute("style");
+      guide.after(liste);
+    }
+    // Noms des zones : « Cimetière » ne tient pas entre deux zones.
+    for (const s of v.querySelectorAll(".ap-slot span")) if (s.textContent === "Cimetière") s.textContent = "Cim.";
+  }
+
+  // Toucher un mot du jeu (souligné) : sa définition sous le texte du
+  // guide ; le toucher encore la retire.
+  document.addEventListener("click", (e) => {
+    const m = e.target.closest && e.target.closest("#v-apprendre .ap-mot");
+    if (!m) return;
+    const guide = m.closest("#ap-guide");
+    if (!guide) return;
+    // Le mot seul, sans l'infobulle que la page PC ajoute dedans.
+    const mot = [...m.childNodes].filter((n) => !(n.classList && n.classList.contains("ap-def"))).map((n) => n.textContent).join("").trim();
+    const avant = guide.querySelector(".android-def");
+    const meme = avant && avant.dataset.mot === mot;
+    if (avant) avant.remove();
+    for (const x of guide.querySelectorAll(".ap-mot.android-actif")) x.classList.remove("android-actif");
+    if (meme) return;
+    const d = document.createElement("div");
+    d.className = "android-def";
+    d.dataset.mot = mot;
+    const b = document.createElement("b");
+    b.textContent = mot.charAt(0).toUpperCase() + mot.slice(1) + " : ";
+    d.append(b, m.dataset.def || "");
+    (guide.querySelector(".ap-retour") || guide.querySelector(".ap-choix") || guide.querySelector(".ap-consigne") || guide.querySelector(".ap-dit")).after(d);
+    m.classList.add("android-actif");
+  });
+
   // ---------- Mise en route ----------
   function apresRendu() {
     regrouperPermanents();
@@ -581,6 +731,8 @@
     tuilesAccueil();
     editeur();
     textesAuDoigt();
+    apprendreAuDoigt();
+    boutonsColler();
     const dk = document.getElementById("dk-vue");
     if (dk) tuilesDeDecks(dk);
   }
@@ -606,10 +758,14 @@
   function demarrer() {
     avantLesAnimations();
     telechargementsVersAndroid();
+    bugsVersTelechargements();
+    pressePapiersAndroid();
     // Préparation : tout de suite après la reconstruction (avant que
     // l'écran ne soit redessiné), pour que la liste ne saute pas.
     const prep = document.getElementById("preparation");
     if (prep) new MutationObserver(preparation).observe(prep, { childList: true });
+    echelleApprendre();
+    window.addEventListener("resize", echelleApprendre);
     creerBarre();
     zoneDesBoutons();
     optionCarteEnGrand();
