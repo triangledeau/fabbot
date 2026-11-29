@@ -204,7 +204,13 @@ html.android #plateau .matart.o { top: 8%; right: 0; } html.android #plateau .ma
 /* Zones : toutes à la taille d'une carte du tapis. */
 html.android #plateau .z.big, html.android #plateau .z.sm { --zh: var(--android-ch); width: var(--android-cw); height: var(--android-ch); border-radius: 5px; }
 html.android #plateau .z::after { display: none; }
-html.android #plateau .z.vide::before { font-size: .44rem; letter-spacing: .04em; padding: 1px; }
+/* Noms des zones vides : centrés dans la zone (demande d'Antoine du
+   2026-11-29), « Cimetière » abrégé pour tenir dans la largeur. */
+html.android #plateau .z.vide::before {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: .44rem; letter-spacing: .04em; padding: 1px; text-align: center; overflow: hidden;
+}
+html.android #plateau .z.vide[data-l="Cimetière"]::before { content: "Cim."; }
 html.android #plateau .z > .n { right: -3px; top: -5px; font-size: 10px; padding: 1px 4px; }
 html.android #plateau .z .carte .pastilles span { font-size: 7px; }
 html.android #plateau .z.heros { border-width: 1px; }
@@ -250,7 +256,8 @@ html.android #plateau .arena > .col:nth-child(5) > .z:nth-child(2) {
 }
 html.android .arena.m > .col:nth-child(5) > .z:nth-child(2) { grid-area: 9 / 8 / 10 / 12; margin-right: 6px; }
 html.android .arena.o > .col:nth-child(5) > .z:nth-child(2) { grid-area: 2 / 2 / 3 / 9; }
-html.android #plateau .arena > .col:nth-child(5) > .z.vide:nth-child(2)::before { display: block; padding: 6px 0; text-align: left; font-size: .5rem; }
+html.android #plateau .arena > .col:nth-child(5) > .z.vide:nth-child(2)::before { font-size: .5rem; }
+html.android #plateau .arena > .col:nth-child(5) > .z.vide:nth-child(2) { position: relative; min-height: 24px; }
 html.android #plateau .perms {
   --android-pw: calc(var(--android-cw) * .78);
   display: grid; grid-auto-flow: column; grid-auto-columns: var(--android-pw); justify-content: start;
@@ -266,6 +273,9 @@ html.android #plateau .perms > .carte.android-cache { display: none; }
 html.android #plateau .perms .nb-perm, html.android #plateau .perms .android-nb {
   position: absolute; z-index: 8; left: auto; right: 2px; top: auto; bottom: 2px; min-width: 0; height: auto;
   padding: 0 5px; border: 0; border-radius: 99px; font: 700 12px/1.35 var(--f-num); background: var(--ink); color: #14110c; box-shadow: 0 1px 3px #000; pointer-events: none;
+  /* La page PC cache tout ce qui est posé sur l'image d'une carte
+     (.carte.img > :not(img)) : le compte doit rester visible. */
+  display: block;
 }
 html.android #plateau .perms .carte .pastilles { left: 1px; right: 1px; bottom: auto; top: 2px; gap: 1px; justify-content: flex-start; max-height: 24px; overflow: hidden; }
 html.android #plateau .perms .carte .pastilles span { font-size: 7px; padding: 0 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -353,6 +363,15 @@ html.android.android-ruban-ouvert #plateau .ruban .btns .sp { display: block; }
 .android-poignee::before { content: ""; width: 44px; height: 5px; border-radius: 3px; background: var(--line); }
 html.android-ruban-ouvert .android-poignee::before { background: var(--brass); }
 html.android #plateau .ruban .prompt { font-size: .92rem; }
+/* Cartes à choisir hors du plateau (Decompose…), sorties des boutons par
+   mobile.js : une ligne qui défile de côté, entre la question et les boutons. */
+html.android #plateau .ruban > .order.android-cartes {
+  flex-wrap: nowrap; justify-content: flex-start; gap: 8px; overflow-x: auto; overflow-y: hidden;
+  overscroll-behavior-x: contain; scrollbar-width: none; padding: 4px 2px 6px;
+}
+html.android #plateau .ruban > .order.android-cartes .carte, html.android #plateau .ruban > .order.android-cartes .carte.img {
+  flex: none; width: 64px; height: 89px; margin: 0;
+}
 html.android #v-partie #plateau .ruban button { min-height: 46px; font-size: .95rem; }
 
 /* Colonne de droite du PC : un tiroir. ☰ l'ouvre côté menu (à gauche),

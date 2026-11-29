@@ -51,3 +51,20 @@ dans `crates/ui/web/`).
 - Sur le téléphone : la loupe dans la WebView (en particulier quand la
   page défile sous le doigt), la netteté des illustrations de l'accueil
   zoomées.
+
+## Deuxième lot (après l'essai de l'APK)
+
+- **Animation bizarre avec les Runechants** : à chaque redessin (donc à
+  chaque « Passer »), les exemplaires regroupés en « ×2 » ou « ×3 » par
+  l'appli s'envolaient depuis le héros. Cause : les animations de la page
+  PC (`FX.apres`, `partie/finition.js`) relèvent les cartes juste après le
+  rendu, et le regroupement de l'appli venait une image plus tard. Il est
+  maintenant fait juste avant les animations. Mesuré : 2 cartes en vol à
+  chaque redessin avant, 0 après.
+- **Compte des jetons invisible** : la page PC cache tout ce qui est posé
+  sur l'image d'une carte ; le « ×N » de l'appli reste maintenant visible.
+- **Noms des zones** centrés ; « Cimetière » abrégé en « Cim. ».
+- **Decompose** : les cartes du cimetière à choisir étaient empilées dans
+  la ligne des boutons (zone de 454 points de haut, boutons étirés). Elles
+  sont sur leur propre ligne, qui défile de côté (zone de 201 points) ;
+  toucher une carte la choisit, comme le bouton.
