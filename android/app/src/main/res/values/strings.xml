@@ -4,4 +4,6 @@
     <string name="ok">OK</string>
     <string name="annuler">Annuler</string>
     <string name="lien_impossible">Aucune appli ne peut ouvrir ce lien.</string>
+    <string name="choisir_fichier">Choisir un fichier</string>
+    <string name="pas_de_selecteur">Aucune appli ne permet de choisir un fichier.</string>
 </resources>

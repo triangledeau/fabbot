@@ -451,3 +451,117 @@ html.android .android-loupe > .carte.android-loupe-carte { position: absolute; i
 .android-loupe-pastilles { position: absolute; left: 6px; right: 6px; bottom: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .android-loupe-pastilles span { font: 700 .95rem/1.3 var(--f-num); padding: 1px 9px; border-radius: 99px; background: var(--ink); color: #14110c; box-shadow: 0 1px 4px #000; }
 @media (prefers-reduced-motion: reduce) { .android-loupe { animation: none; } }
+
+/* ======================================================================
+   Éditeur de deck (jalon 4). Sur PC, la collection et le deck sont côte à
+   côte ; sur le téléphone, un seul des deux à la fois, choisi par la barre
+   du bas (« Cartes » / « Deck », créée par mobile.js). Toucher une carte
+   de la collection l'ajoute au deck (comme le clic sur PC) ; l'appui long
+   ouvre le menu de la carte (le clic droit du PC).
+   ====================================================================== */
+html.android #ed-vue { display: flex; flex-direction: column; height: 100dvh; }
+html.android #ed-vue[hidden] { display: none; }
+/* Barre du haut sur deux lignes : Jouer, nom, Enregistrer ; puis Annuler,
+   Importer, Exporter, Imprimer et l'état (enregistré ou non). */
+html.android #ed-vue .top { flex-wrap: wrap; gap: 6px 8px; padding: 8px 10px; }
+html.android #ed-vue .top .btn { min-height: 40px; padding: 0 12px; }
+html.android #ed-vue .top > a.btn { order: 1; }
+html.android #ed-vue .dname { order: 2; flex: 1 1 0; min-width: 0; width: auto; font-size: 1.05rem; }
+html.android #ed-vue #ed-enregistrer { order: 3; }
+html.android #ed-vue .top .sp { order: 4; display: block; flex: 0 0 100%; height: 0; }
+html.android #ed-vue #ed-annuler, html.android #ed-vue #ed-importer, html.android #ed-vue #ed-exporter, html.android #ed-vue #ed-imprimer { order: 5; padding: 0 10px; }
+/* L'état en toutes lettres (« modifications non enregistrées », chemin du
+   fichier) ne tient pas : un point jaune sur Enregistrer le remplace quand
+   il reste des modifications à enregistrer. */
+html.android #ed-vue #ed-etat { display: none; }
+html.android #ed-vue #ed-enregistrer { position: relative; }
+html.android #ed-vue:has(#ed-etat.dirty) #ed-enregistrer::after { content: ""; position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 2px var(--bg, #0a0d13); }
+/* Les quatre boutons de la deuxième ligne se partagent la largeur. */
+html.android #ed-vue #ed-annuler, html.android #ed-vue #ed-importer, html.android #ed-vue #ed-exporter, html.android #ed-vue #ed-imprimer { flex: 1 1 0; justify-content: center; }
+/* Un seul panneau, qui prend la hauteur restante. */
+html.android #ed-vue .ed { display: block; flex: 1; min-height: 0; height: auto; position: relative; }
+html.android #ed-vue .coll, html.android #ed-vue .deckp { position: absolute; inset: 0; border: 0; }
+html.android #ed-vue .deckp { display: none; }
+html.android #ed-vue.android-ed-deck .coll { display: none; }
+html.android #ed-vue.android-ed-deck .deckp { display: flex; }
+/* Filtres : la recherche et un bouton « Filtres » (mobile.js) qui déplie
+   le reste ; dépliées, chaque ligne défile de côté au lieu de s'empiler. */
+html.android #ed-vue .fbar { padding: 8px 10px 6px; gap: 6px; }
+html.android #ed-vue .frow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.android #ed-vue .frow::-webkit-scrollbar { display: none; }
+html.android #ed-vue .frow > * { flex: none; }
+html.android #ed-vue .frow:has(.search) { flex-wrap: wrap; overflow: visible; }
+html.android #ed-vue .frow > .search { flex: 1 1 0; min-width: 0; }
+html.android #ed-vue .search input { min-height: 44px; font-size: 1rem; }
+html.android #ed-vue .search input::placeholder { color: transparent; }
+html.android #ed-vue .fgrp .tg { min-height: 36px; min-width: 36px; }
+html.android #ed-vue .fbar:not(.android-filtres) #ed-f-pitch,
+html.android #ed-vue .fbar:not(.android-filtres) #ed-f-cout,
+html.android #ed-vue .fbar:not(.android-filtres) .frow:not(:has(.search)) { display: none; }
+html.android #ed-vue .frow:has(.search) > .search { flex-basis: calc(100% - 120px); }
+.android-filtres-btn { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 .95rem var(--f-body); }
+.android-filtres-btn[aria-expanded="true"] { border-color: var(--brass); }
+.android-filtres-btn b { margin-left: 6px; padding: 0 7px; border-radius: 9px; background: var(--brass); color: #14110c; font: 700 .8rem/1.4 var(--f-num); }
+.android-filtres-btn b:empty { display: none; }
+/* Aide des raccourcis (clic, Maj, Alt, clic droit, Ctrl Z) : sans objet au doigt. */
+html.android #ed-vue .kbdhelp { display: none; }
+/* Taille des cartes : trois par ligne (le curseur ne sert pas au doigt). */
+html.android #ed-vue .fsum .zoom { display: none; }
+html.android #ed-vue .eres { padding: 10px 10px 24px; }
+html.android #ed-vue .cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+html.android #ed-vue .cc { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html.android #ed-vue .cc:hover { transform: none; box-shadow: 0 4px 10px rgb(0 0 0 / .45); }
+html.android #ed-vue .cc img { -webkit-user-drag: none; }
+html.android #ed-vue .cc .cnts { top: -5px; right: -4px; }
+/* Pas d'aperçu au survol. */
+html.android #ed-vue .prev { display: none; }
+/* Le deck défile d'un seul bloc (en-tête, jauges, liste), sinon la liste
+   n'aurait qu'un tiers de l'écran. */
+html.android #ed-vue.android-ed-deck .deckp { overflow-y: auto; overscroll-behavior: contain; }
+html.android #ed-vue .deckp > * { flex: none; }
+html.android #ed-vue .dbody { overflow: visible; padding-bottom: 16px; }
+/* Bug de la page PC : la règle .ct de apprendre/apprendre.css (cartes du
+   didacticiel) n'est pas limitée au volet Apprendre et empile les comptes
+   des catégories en haut à gauche. On remet leur place. */
+html.android #ed-vue .cat > header .ct { position: static; width: auto; height: auto; border-radius: 0; transform: none; }
+/* Le deck : compteurs en 2 × 2, lignes assez hautes pour un doigt. */
+html.android #ed-vue .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.android #ed-vue .mini { grid-template-columns: minmax(0, 1fr); }
+html.android #ed-vue .tabs button { min-height: 44px; }
+html.android #ed-vue .rw { height: 44px; cursor: default; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* Boutons − et + toujours visibles (sur PC, ils n'apparaissent qu'au survol). */
+html.android #ed-vue .rw .q button { width: 34px; height: 34px; opacity: 1; font-size: 1.05rem; }
+/* Barre du bas : Cartes / Deck. */
+html.android .android-ed-onglets { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: rgb(10 13 19 / .96); border-top: 1px solid var(--line2); }
+html.android .android-ed-onglets button { min-height: 48px; border-radius: 12px; border: 1px solid var(--line2); background: var(--surface); color: var(--muted); font: 700 1rem var(--f-body); }
+html.android .android-ed-onglets button[aria-pressed="true"] { color: var(--ink); border-color: var(--brass); background: var(--surface2); }
+html.android .android-ed-onglets b { font: 600 .9rem var(--f-num); margin-left: 6px; color: var(--brass); }
+html.android .android-ed-onglets b.android-ok { color: var(--good); }
+
+/* ======================================================================
+   Menus et fenêtres des decks et de l'éditeur (#dk-couche, jalon 4).
+   Le menu d'une carte ou d'un deck (clic droit sur PC, appui long ou ⋯
+   sur le téléphone) devient une feuille posée en bas de l'écran, lignes
+   de 48 points ; les raccourcis clavier affichés à droite sont retirés.
+   ====================================================================== */
+html.android #dk-couche .ctx { left: 8px !important; right: 8px; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important; min-width: 0; max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain; padding: 8px; border-radius: 16px; }
+html.android #dk-couche .ctx button { min-height: 48px; padding: 0 12px; font-size: 1rem; border-radius: 10px; }
+html.android #dk-couche .ctx .h { font-size: 1rem; flex-wrap: wrap; }
+html.android #dk-couche .ctx kbd { display: none; }
+/* « Voir en grand » : la carte, puis son texte dessous. */
+html.android #dk-couche dialog { width: calc(100vw - 16px); max-width: none; max-height: calc(100dvh - 16px); }
+html.android #dk-couche .grand { flex-direction: column; align-items: center; }
+html.android #dk-couche .grand img { width: min(100%, 300px); }
+html.android #dk-couche .df button { min-height: 48px; }
+
+/* Nouveau deck : choix du héros, trois par ligne ; les filtres de classe
+   sur une seule ligne qui défile de côté. */
+html.android #dk-nouveau .hgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+html.android #dk-nouveau .filt { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+html.android #dk-nouveau .filt::-webkit-scrollbar { display: none; }
+html.android #dk-nouveau .filt > * { flex: none; }
+html.android #dk-nouveau .top .crumb, html.android #dk-archives .top .crumb { display: none; }
+/* Decks archivés : l'image, puis le nom, puis les boutons dessous. */
+html.android #dk-archives .arow { grid-template-columns: 64px minmax(0, 1fr); }
+html.android #dk-archives .arow .boutons { grid-column: 1 / -1; }
+html.android #dk-archives .arow .btn { min-height: 44px; }

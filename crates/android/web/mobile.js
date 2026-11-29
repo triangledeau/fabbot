@@ -462,11 +462,116 @@
     }).observe(options, { childList: true });
   }
 
+  // ---------- Éditeur de deck (jalon 4) ----------
+  // Un seul panneau à la fois : la collection (« Cartes ») ou le deck
+  // (« Deck », avec le compte des 40 cartes). mobile.css montre l'un ou
+  // l'autre selon la classe android-ed-deck de #ed-vue.
+  function editeur() {
+    const v = document.getElementById("ed-vue");
+    if (!v) return;
+    let barre = v.querySelector(":scope > .android-ed-onglets");
+    if (!barre) {
+      barre = document.createElement("nav");
+      barre.className = "android-ed-onglets";
+      barre.setAttribute("aria-label", "Panneau de l'éditeur");
+      barre.innerHTML = '<button type="button" data-android-panneau="cartes">Cartes</button>' +
+        '<button type="button" data-android-panneau="deck">Deck<b></b></button>';
+      barre.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-android-panneau]");
+        if (!b) return;
+        v.classList.toggle("android-ed-deck", b.dataset.androidPanneau === "deck");
+        editeur();
+      });
+      v.appendChild(barre);
+      // Les boutons du deck qui filtrent la collection montrent la collection.
+      v.addEventListener("click", (e) => {
+        if (e.target.closest("#ed-dbody [data-montrer]")) { v.classList.remove("android-ed-deck"); editeur(); }
+      });
+    }
+    // Bouton « Filtres » à côté de la recherche, avec le nombre de filtres
+    // actifs (boutons enfoncés, mots-clés).
+    const fbar = document.getElementById("ed-fbar");
+    const cherche = fbar && fbar.querySelector(".search");
+    if (cherche) {
+      let bf = fbar.querySelector(".android-filtres-btn");
+      if (!bf) {
+        bf = document.createElement("button");
+        bf.type = "button";
+        bf.className = "android-filtres-btn";
+        bf.innerHTML = "Filtres<b></b>";
+        bf.addEventListener("click", () => {
+          bf.setAttribute("aria-expanded", String(fbar.classList.toggle("android-filtres")));
+        });
+        bf.setAttribute("aria-expanded", "false");
+        cherche.after(bf);
+      }
+      const n = fbar.querySelectorAll('.tg[aria-pressed="true"]:not([data-ff]), .tg[data-fk]').length;
+      const t = n ? String(n) : "";
+      if (bf.lastChild.textContent !== t) bf.lastChild.textContent = t;
+    }
+    const deck = v.classList.contains("android-ed-deck");
+    for (const b of barre.querySelectorAll("button")) {
+      b.setAttribute("aria-pressed", String((b.dataset.androidPanneau === "deck") === deck));
+    }
+    // Compte du deck repris de la jauge « Deck » du panneau (« 40 / 40 »).
+    const jauge = v.querySelector('#ed-dhead .mt[data-cat="d"]');
+    const compte = barre.querySelector("b");
+    const texte = jauge ? jauge.querySelector(".v").textContent.replace(/\s+/g, "") : "";
+    if (compte.textContent !== texte) compte.textContent = texte;
+    compte.classList.toggle("android-ok", !!jauge && !!jauge.querySelector(".m.ok"));
+  }
+
+  // ---------- Téléchargements ----------
+  // La page enregistre un fichier en cliquant un lien <a download> vers un
+  // blob: (sauvegarde de partie, liste de deck, export de tournoi). Une
+  // WebView n'en fait rien : on passe le contenu à l'appli (pont
+  // ArsenalAndroid, ActiviteArsenal.kt), qui l'écrit dans Téléchargements.
+  // Dans l'aperçu sur PC, le pont n'existe pas : le navigateur télécharge.
+  function telechargementsVersAndroid() {
+    const pont = window.ArsenalAndroid;
+    if (!pont || typeof pont.enregistrer !== "function") return;
+    const clic = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      const href = this.href || "";
+      if (!this.hasAttribute("download") || !/^(blob|data):/.test(href)) return clic.call(this);
+      const nom = this.getAttribute("download") || "arsenal.txt";
+      fetch(href)
+        .then((r) => r.blob())
+        .then((b) => new Promise((ok, ko) => {
+          const l = new FileReader();
+          l.onload = () => ok([b.type, String(l.result).split(",")[1] || ""]);
+          l.onerror = () => ko(l.error);
+          l.readAsDataURL(b);
+        }))
+        .then(([type, base64]) => pont.enregistrer(nom, type, base64))
+        .catch(() => alert("Impossible d’enregistrer « " + nom + " »."));
+    };
+  }
+
+  // ---------- Textes qui parlent de la souris ----------
+  // Messages des decks et de l'éditeur : au doigt, le clic droit est
+  // l'appui long, et on ne glisse pas de carte (le toucher l'ajoute).
+  const TEXTES_AU_DOIGT = [
+    ["#dk-l-arch .vide", "(clic droit ou ⋯ sur sa tuile)", "(appui long ou ⋯ sur sa tuile)"],
+    ["#ed-dbody .tip", "Glisse une carte ici ou utilise le clic droit.", "Touche une carte dans « Cartes » ou fais un appui long dessus."],
+  ];
+  function textesAuDoigt() {
+    for (const [sel, de, vers] of TEXTES_AU_DOIGT) {
+      for (const el of document.querySelectorAll(sel)) {
+        for (const n of el.childNodes) {
+          if (n.nodeType === 3 && n.textContent.includes(de)) n.textContent = n.textContent.replace(de, vers);
+        }
+      }
+    }
+  }
+
   // ---------- Mise en route ----------
   function apresRendu() {
     regrouperPermanents();
     majTitre();
     tuilesAccueil();
+    editeur();
+    textesAuDoigt();
     const dk = document.getElementById("dk-vue");
     if (dk) tuilesDeDecks(dk);
   }
@@ -491,6 +596,7 @@
   }
   function demarrer() {
     avantLesAnimations();
+    telechargementsVersAndroid();
     // Préparation : tout de suite après la reconstruction (avant que
     // l'écran ne soit redessiné), pour que la liste ne saute pas.
     const prep = document.getElementById("preparation");
