@@ -853,6 +853,15 @@ reprenne sans rien demander.
     dans le menu ☰ (case « Appui long : fiche avec le texte de la carte »,
     mémorisée). Le toucher simple d'une carte sans action ouvre toujours la
     fiche, dans les deux modes.
+- **Retours d'Antoine du 2026-11-29, après l'APK** (même branche, PR à
+  part) : les Runechants en double (×2, ×3) s'envolaient à chaque coup
+  (le regroupement se faisait après les animations de la page PC : il est
+  maintenant fait juste avant, en enveloppant `FX.apres`) ; le compte ×N
+  était caché sur les cartes avec image ; noms des zones vides centrés,
+  « Cimetière » abrégé en « Cim. » ; Decompose (et l'ordre sous le deck) :
+  les cartes à choisir hors du plateau étaient empilées dans la ligne des
+  boutons, qui prenait la moitié de l'écran ; elles ont maintenant leur
+  propre ligne, qui défile de côté, au-dessus des boutons.
 - **Bug de la page PC relevé** (pas corrigé : hors de ma zone) :
   `crates/ui/web/apprendre/apprendre.css` a une règle `.pv` qui n'est pas
   limitée au volet Apprendre ; elle s'applique aussi à l'aperçu de carte de

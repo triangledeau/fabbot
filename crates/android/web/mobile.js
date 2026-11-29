@@ -382,7 +382,7 @@
       const groupes = new Map();
       for (const c of p.children) {
         if (!c.classList.contains("carte") || c.classList.contains("jouable") || c.classList.contains("on") || c.classList.contains("sel")) continue;
-        const cle = (c.getAttribute("title") || "").replace(/\n?\d+ exemplaires$/, "") + "|" + c.className.replace(/\b(pile-perm|engage)\b/g, "");
+        const cle = (c.getAttribute("title") || "").replace(/(\n| · )?\d+ exemplaires$/, "") + "|" + c.className.replace(/\b(pile-perm|engage)\b/g, "");
         const nb = c.querySelector(".nb-perm");
         const n = nb ? parseInt(nb.textContent.replace(/\D/g, ""), 10) || 1 : 1;
         const g = groupes.get(cle);
@@ -437,7 +437,18 @@
     poignee.addEventListener("pointercancel", () => { geste = null; });
     // Nouvelle décision du moteur (pas un simple bloqueur posé) : on replie.
     let cle = null;
-    new MutationObserver(() => {
+    const options = document.getElementById("options");
+    new MutationObserver((changements) => {
+      // Cartes à choisir hors du plateau (Decompose : cartes du cimetière ;
+      // ordre sous le deck) : la page PC les met parmi les boutons, ce qui
+      // empilait les cartes et étirait les boutons sur toute la hauteur.
+      // On les sort sur leur propre ligne, au-dessus des boutons. Seul un
+      // nouveau rendu (des boutons ajoutés) remplace cette ligne.
+      if (changements.some((m) => m.addedNodes.length)) {
+        for (const x of r.querySelectorAll(":scope > .android-cartes")) x.remove();
+        const cartes = options.querySelector(":scope > .order");
+        if (cartes) { cartes.classList.add("android-cartes"); r.insertBefore(cartes, options); }
+      }
       const e = typeof etat !== "undefined" && etat ? etat : null;
       const k = e ? `${e.film_no}|${e.decision ? e.decision.genre : ""}` : "";
       if (k !== cle) { cle = k; deplier(false); }
@@ -447,7 +458,7 @@
       for (const b of document.querySelectorAll("#options > button")) {
         b.classList.toggle("android-passer", !!passe && b.dataset.i === String(passe.i));
       }
-    }).observe(document.getElementById("options"), { childList: true });
+    }).observe(options, { childList: true });
   }
 
   // ---------- Mise en route ----------
@@ -464,7 +475,21 @@
     prevu = true;
     requestAnimationFrame(() => { prevu = false; apresRendu(); });
   });
+  // Les animations de la page PC (finition.js, FX.apres) relèvent la
+  // position des cartes juste après chaque rendu. Le regroupement doit être
+  // fait avant : sinon les exemplaires cachés (×N) sont vus comme de
+  // nouvelles cartes et s'envolent à chaque coup.
+  function avantLesAnimations() {
+    if (typeof FX === "undefined" || !FX || typeof FX.apres !== "function" || FX.apres.android) return;
+    const apres = FX.apres;
+    FX.apres = function (...args) {
+      regrouperPermanents();
+      return apres.apply(this, args);
+    };
+    FX.apres.android = true;
+  }
   function demarrer() {
+    avantLesAnimations();
     // Préparation : tout de suite après la reconstruction (avant que
     // l'écran ne soit redessiné), pour que la liste ne saute pas.
     const prep = document.getElementById("preparation");
