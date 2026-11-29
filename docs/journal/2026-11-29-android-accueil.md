@@ -72,3 +72,11 @@ doigt, d'Annuler et de la reprise après que l'appli a été tuée).
 
 Reste du jalon 4 : didacticiel « Apprendre », signalement de bug, import
 FaBrary au doigt, presse-papiers, essai sur le téléphone.
+
+## Équipement du bot visible (retour d'Antoine)
+
+Après « Valider l'équipement », la page PC présente l'équipement du bot
+tout en bas de la liste de la préparation, et la liste revenait en haut.
+`mobile.js` la fait maintenant descendre jusqu'en bas (défilement doux) au
+passage à l'étape « deck ». Vérifié dans l'aperçu au format du Pixel 9 :
+l'équipement du bot est entièrement visible au-dessus du pied.

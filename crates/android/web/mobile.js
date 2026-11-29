@@ -131,7 +131,16 @@
     const e = typeof etat !== "undefined" && etat ? etat : null;
     const cle = e && e.preparation ? `${e.match ? e.match.jouees : ""}|${e.preparation.etape}` : "";
     if (cle === prepDefilement.cle) corps.scrollTop = prepDefilement.haut;
-    else { prepDefilement.cle = cle; prepDefilement.haut = 0; }
+    else {
+      prepDefilement.cle = cle;
+      prepDefilement.haut = 0;
+      // Équipement validé : celui du bot vient d'être présenté, tout en bas
+      // de la liste. On y descend pour qu'il se voie (demande d'Antoine du
+      // 2026-11-29).
+      if (s.querySelector(".eqslot.bot")) {
+        requestAnimationFrame(() => corps.scrollTo({ top: corps.scrollHeight, behavior: "smooth" }));
+      }
+    }
     // Textes explicatifs retirés : de « Manche 1 · Départ : … · Le bot
     // commence. », on garde qui commence ; les renvois aux règles entre
     // parenthèses disparaissent.
