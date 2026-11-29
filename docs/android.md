@@ -764,8 +764,8 @@ sur Android, avec la raison et ce qu'il faudrait pour la reprendre.
 À mettre à jour à chaque commit important, pour qu'une autre session
 reprenne sans rien demander.
 
-- **Dernière mise à jour** : 2026-11-28 (jalon 3 : adaptation écrite et
-  vérifiée dans l'aperçu, en attente de l'essai d'Antoine sur son Pixel 9).
+- **Dernière mise à jour** : 2026-11-29 (jalon 3 : retours d'Antoine sur
+  l'accueil, la préparation et la partie ; en attente de son essai).
 - **Jalon en cours** : 3. Branche `claude/vigilant-ptolemy-56q2tv` (nom
   imposé par la session).
 - **Retour d'Antoine sur l'APK du jalon 2** (2026-11-28) : « ça se lance ».
@@ -834,8 +834,25 @@ reprenne sans rien demander.
   poignée en haut de la zone, tirée vers le haut (ou touchée), la déplie
   par-dessus le plateau pour montrer tous les boutons ; elle se replie à la
   décision suivante. « Passer » (ou « Fin de phase d'action », le bouton de
-  l'option « passer » du moteur) est toujours le premier, à gauche, et ne
-  défile pas.
+  l'option « passer » du moteur) ne défile pas ; il est à droite de la
+  ligne depuis le 2026-11-29 (voir plus bas).
+- **Retours d'Antoine du 2026-11-29** (branche `claude/loving-bardeen-x6pxet`,
+  journal `docs/journal/2026-11-29-android-retours.md`) :
+  - accueil : plus de texte dans les tuiles, seulement Jouer / Apprendre /
+    Entraîner ; l'illustration remplit la tuile, zoomée (deux fois la
+    largeur de la tuile) et centrée sur le visage (table `YEUX`), sans
+    montrer le cadre de la carte. Le match en cours garde ses boutons
+    Reprendre / Nouveau, en haut à droite de la tuile Jouer ;
+  - préparation de la manche : cartes du deck 5 par ligne, agrandies ;
+    textes explicatifs retirés (on garde seulement qui commence) ; la liste
+    ne remonte plus en haut quand on touche une carte (la page PC la
+    reconstruit à chaque toucher, `mobile.js` remet la position) ;
+  - partie : « Passer » à droite de la ligne de boutons ; appui long sur une
+    carte = **loupe** par défaut (la carte en grand au-dessus du doigt, tant
+    qu'il reste immobile, zoom de 0,12 s) ; l'ancienne fiche reste au choix
+    dans le menu ☰ (case « Appui long : fiche avec le texte de la carte »,
+    mémorisée). Le toucher simple d'une carte sans action ouvre toujours la
+    fiche, dans les deux modes.
 - **Bug de la page PC relevé** (pas corrigé : hors de ma zone) :
   `crates/ui/web/apprendre/apprendre.css` a une règle `.pv` qui n'est pas
   limitée au volet Apprendre ; elle s'applique aussi à l'aperçu de carte de
