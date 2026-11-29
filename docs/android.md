@@ -734,7 +734,7 @@ d'Arsenal (`crates/ui/web/commun/navigation.js`, adresses `#…`).
 
 | Écran PC (adresse) | Ce qui marche sur Android | Ce qui marche autrement, et pourquoi | Ce qui ne marche pas | Captures relues |
 |---|---|---|---|---|
-| Accueil (`#accueil`) | les trois volets, Reprendre / Nouveau, dernier tournoi | tient sans défilement : illustrations plus basses, titre posé dessus ; « Faire apprendre les bots » retiré de la liste du volet Entraîner (la ligne de trop) ; ligne du bas (« relancez Jouer.bat ») masquée, sans objet sur le téléphone | à vérifier sur le téléphone | Pixel 9, aperçu PC (jalon 3) |
+| Accueil (`#accueil`) | les trois volets, Reprendre / Nouveau | tient sans défilement : trois bandeaux (16 % de la hauteur de l'écran), illustration centrée sur le visage, à droite, titre à gauche ; plus de texte dans les tuiles ; pied « Dernier tournoi » et ligne du bas (« relancez Jouer.bat ») retirés | | Pixel 9 (essai d'Antoine), aperçu PC à 412 × 851, 923 et 700 (2026-11-29) |
 | Nouveau match (`#nouveau-match`) | | | | |
 | Préparation de la manche : qui commence, équipement, 40 cartes | qui commence, les 3 sources (dernier réglage, plan conseillé, proposition), activer et désactiver des exemplaires, équipement, rythme, niveau, Valider | toucher = un exemplaire de plus, appui long = un de moins (clic droit sur PC) ; la liste défile, le pied (compte, rythme, niveau, Retour, Valider) reste en bas | appui long à vérifier sur le téléphone | Pixel 9, aperçu PC (jalon 3) |
 | Partie (`#partie`) : plateau, main, chaîne de combat, journal, Annuler | tapis des deux joueurs, pile, chaîne, main, pitch, défense, cibles, options d'une carte, Annuler, journal | disposition de la maquette (section 10) ; carte en grand à l'appui long (fiche qui monte du bas) au lieu du survol, ou au toucher d'une carte sans action ; journal dans un tiroir (bouton en haut à droite) ; Annuler dans la barre du haut et dans les tiroirs ; permanents identiques regroupés dès 2 (×N) ; colonne de droite du PC rangée dans le menu ☰ | glisser une carte vers une zone : non vérifié au doigt (le toucher suffit pour tout) | Pixel 9, aperçu PC, une manche entière contre Dromai (jalon 3) |
@@ -764,10 +764,10 @@ sur Android, avec la raison et ce qu'il faudrait pour la reprendre.
 À mettre à jour à chaque commit important, pour qu'une autre session
 reprenne sans rien demander.
 
-- **Dernière mise à jour** : 2026-11-29 (jalon 3 : retours d'Antoine sur
-  l'accueil, la préparation et la partie ; en attente de son essai).
-- **Jalon en cours** : 3. Branche `claude/vigilant-ptolemy-56q2tv` (nom
-  imposé par la session).
+- **Dernière mise à jour** : 2026-11-29 (jalon 3 : tuiles de l'accueil en
+  bandeaux, après l'essai d'Antoine sur le téléphone).
+- **Jalon en cours** : 3. Dernière branche `claude/wonderful-hypatia-6whhcr`
+  (nom imposé par la session).
 - **Retour d'Antoine sur l'APK du jalon 2** (2026-11-28) : « ça se lance ».
   Le reste n'est pas encore adapté, c'est attendu. Il n'a pas encore dit
   s'il a joué une partie jusqu'au bout : le jalon 2 reste à cocher quand il
@@ -862,6 +862,14 @@ reprenne sans rien demander.
   les cartes à choisir hors du plateau étaient empilées dans la ligne des
   boutons, qui prenait la moitié de l'écran ; elles ont maintenant leur
   propre ligne, qui défile de côté, au-dessus des boutons.
+- **Retour d'Antoine du 2026-11-29, après essai sur le téléphone**
+  (branche `claude/wonderful-hypatia-6whhcr`, journal
+  `docs/journal/2026-11-29-android-accueil.md`) : tuiles de l'accueil
+  « plus fines ». Ce sont maintenant des bandeaux de 16 % de la hauteur de
+  l'écran (entre 96 et 160 points), le logo est plus grand et le tout est
+  centré ; visage aux deux tiers de la largeur, titre à gauche, centré en
+  hauteur ; Reprendre / Nouveau en bas à gauche de Jouer (48 points de
+  haut), le titre Jouer remonte alors en haut.
 - **Bug de la page PC relevé** (pas corrigé : hors de ma zone) :
   `crates/ui/web/apprendre/apprendre.css` a une règle `.pv` qui n'est pas
   limitée au volet Apprendre ; elle s'applique aussi à l'aperçu de carte de

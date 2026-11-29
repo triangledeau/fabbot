@@ -79,7 +79,7 @@
 
   // ---------- Accueil : illustrations centrées sur le visage ----------
   // L'illustration remplit la tuile ; on la zoome (deux fois la largeur de
-  // la tuile) et on place le point des yeux (table YEUX) au centre, sans
+  // la tuile) et on place le point des yeux (table YEUX) à droite, sans
   // jamais laisser voir le cadre de la carte : ni le bandeau du nom (15 %
   // du haut de la carte), ni les bords (4 % de chaque côté). Un visage
   // très haut sur la carte reste donc un peu au-dessus du centre.
@@ -93,7 +93,8 @@
     if (!m || !W || !H) return;
     const [fx, fy] = YEUX[m[1]] || YEUX_DEFAUT;
     const L = Math.max(W * 2, H * 1.6), Hc = L * 763 / 546;
-    const x = Math.min(-0.04 * L, Math.max(W - 0.96 * L, W / 2 - fx * L));
+    // Visage aux deux tiers de la largeur : le titre est à gauche.
+    const x = Math.min(-0.04 * L, Math.max(W - 0.96 * L, W * 0.66 - fx * L));
     const y = Math.min(-0.15 * Hc, Math.max(H - 0.55 * Hc, H / 2 - fy * Hc));
     art.style.setProperty("--android-taille", L.toFixed(1) + "px");
     art.style.setProperty("--android-x", x.toFixed(1) + "px");
