@@ -427,8 +427,8 @@ html.android #film-passer { right: 8px; bottom: auto; top: 52px; min-height: 40p
 
 /* Fiche d'une carte (appui long) : la carte en grand et son texte, qui
    montent du bas de l'écran. mobile.js y range l'aperçu #detail. */
-/* Les valeurs de la règle .pv d'apprendre/apprendre.css (non limitée à
-   son volet) qui touchent #detail sont toutes remises ici. */
+/* Les valeurs de la règle .pv d'apprendre/apprendre.css (limitée à son volet
+   depuis le 2026-11-30 ; avant, elle touchait #detail) restent remises ici. */
 html.android #v-partie > #detail {
   position: fixed; z-index: 46; left: 0; right: 0; bottom: 0; top: auto; translate: none; max-height: 92dvh; overflow-y: auto;
   font: 400 .95rem/1.35 var(--f-body); color: var(--ink); align-items: stretch;
@@ -654,8 +654,8 @@ html.android .ct.appel { animation-name: android-ap-appel; }
 html.android .ct.jouable { box-shadow: 0 0 0 8px var(--brass), 0 0 40px rgb(255 216 74 / .6); }
 @keyframes android-ap-fleche { 50% { top: -62px; } }
 html.android .ct.appel::after { animation-name: android-ap-fleche; }
-html.android .pv { font-size: 42px; bottom: -30px; padding: 4px 22px 4px 10px; border-width: 4px; }
-html.android .pv .ico { width: 44px; height: 44px; }
+html.android #v-apprendre .pv { font-size: 42px; bottom: -30px; padding: 4px 22px 4px 10px; border-width: 4px; }
+html.android #v-apprendre .pv .ico { width: 44px; height: 44px; }
 html.android .ap-jauge, html.android .ap-points { font-size: 50px; border-width: 4px; padding: 8px 26px 8px 14px; }
 html.android .ap-jauge .ico { width: 58px; height: 58px; }
 html.android .ap-jauge span, html.android .ap-points span { font-size: 38px; }

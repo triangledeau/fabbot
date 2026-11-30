@@ -71,10 +71,12 @@ html[data-vue="apprendre"] #v-apprendre { display: block; }
 .ct.choc { animation: ap-choc .45s; }
 @keyframes ap-choc { 0% { filter: brightness(2.2) saturate(.3); } 30% { margin-left: -10px; } 60% { margin-left: 8px; } 100% { filter: none; margin-left: 0; } }
 .ct.vaincu { filter: grayscale(1) brightness(.45); transition: filter .8s; }
-.pv { position: absolute; left: 50%; bottom: -16px; translate: -50% 0; display: flex; align-items: center; gap: 4px; padding: 3px 12px 3px 6px; border-radius: 999px; background: radial-gradient(circle at 30% 30%, #3a1515, #170808); border: 2px solid #e0574a; font-family: var(--f-num); font-weight: 700; font-size: 1.35rem; color: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / .6); z-index: 2; }
-.pv .ico { width: 26px; height: 26px; }
-.pv.baisse { animation: ap-pv 0.3s ease-in-out infinite alternate; border-color: #ff8a78; }
-.pv.hausse { border-color: var(--good); }
+/* PV du didacticiel : limités à son volet, sinon ces règles (chargées en dernier)
+   écrasaient le médaillon de PV de la partie (padding, bord, position). */
+#v-apprendre .pv { position: absolute; left: 50%; bottom: -16px; translate: -50% 0; display: flex; align-items: center; gap: 4px; padding: 3px 12px 3px 6px; border-radius: 999px; background: radial-gradient(circle at 30% 30%, #3a1515, #170808); border: 2px solid #e0574a; font-family: var(--f-num); font-weight: 700; font-size: 1.35rem; color: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / .6); z-index: 2; }
+#v-apprendre .pv .ico { width: 26px; height: 26px; }
+#v-apprendre .pv.baisse { animation: ap-pv 0.3s ease-in-out infinite alternate; border-color: #ff8a78; }
+#v-apprendre .pv.hausse { border-color: var(--good); }
 @keyframes ap-pv { to { scale: 1.12; } }
 .ap-flot { position: absolute; translate: -50% 0; font-family: var(--f-display); font-weight: 800; font-size: 54px; pointer-events: none; z-index: 60; animation: ap-flot 1.6s ease-out forwards; text-shadow: 0 3px 0 #000, 0 0 24px currentColor; }
 .ap-flot.degats { color: #ff6b57; }
