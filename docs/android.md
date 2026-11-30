@@ -937,7 +937,16 @@ reprenne sans rien demander.
   entière jouée au doigt, ok ; Annuler, ok. La reprise après que l'appli a
   été fermée de force n'intéresse pas Antoine (« osef », section 5.3) :
   **jalon 3 coché**.
-- **Questions en attente pour Antoine** : aucune.
+- **Signalement de bug, à revoir plus tard** (retour d'Antoine du
+  2026-11-30 : « c'est bof, il faudrait que tu puisses récupérer
+  directement les bugs signalés sur un tél ») : la copie dans
+  Téléchargements ne suffit pas. Piste proposée, pas encore décidée par
+  Antoine (« on verra plus tard ») : « Signaler un bug » ouvre une issue
+  GitHub pré-remplie (texte, tour, fin du journal, sauvegarde de la partie,
+  environ 2 à 5 Ko) ; l'issue serait publique comme le dépôt, et il faut
+  être connecté à GitHub sur le téléphone.
+- **Questions en attente pour Antoine** : la façon de récupérer les bugs
+  signalés sur le téléphone (ci-dessus).
 - **Bugs de règle ou de carte relevés** : aucun.
 
 ## 11. Message pour lancer la session suivante
