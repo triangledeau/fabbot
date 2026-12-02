@@ -406,8 +406,7 @@ impl PlanAgent {
         let mut letaux = vec![0u32; cles.len()];
         for _ in 0..self.reglages.mondes.max(1) {
             let monde = determiniser(state, moi, &mut self.rng);
-            let (v, noeuds) =
-                valeurs_dans_un_monde(
+            let (v, noeuds) = valeurs_dans_un_monde(
                 &monde,
                 moi,
                 cles,

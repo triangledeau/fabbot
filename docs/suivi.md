@@ -289,16 +289,13 @@ précédent si l'épée a quitté ce maillon (notes de Mastery Pack Warrior).
 
 ## Prochaine tâche
 
-**Point de reprise, chantier 2 « planifier le tour entier »** (branche
-`claude/project-thread-gqy9bs`, 2026-12-02, en cours) : bot `plan`
-(`fab_ai::plan_tour`, B3 + planificateur du tour). Fait : test du létal raté
-avec Hala (`crates/cards/tests/plan_tour.rs`), option `--teste` d'`epreuve-a`.
-Mesures : puzzles, létaux trouvés 72 → 90 % (défense passive) et 47 → 95 %
-(défense B1) ; mais le plan « complet » (`plan-c`) perd contre B3 (45,6 % sur
-1 600 parties). En cours : mode « létal seulement » (`plan`, défaut) contre
-B3. Commandes : `fab-sim --tournoi --bots plan b3 --games 16 --check`,
-`epreuve-a --parties 100 --teste plan`. Reste : regret (épreuve B), travaux
-de nuit (section [mesurer] de `tools/nuit/travaux.txt`), PR.
+**Chantier 2 « planifier le tour entier » (2026-12-02, fait)** : bot
+`plan` (`fab_ai::plan_tour`), **+26 Elo contre B3** (54,0 % sur 1 600
+parties, 53,0 % sur 800 autres), létaux trouvés dans les puzzles 47 → 96 %
+contre la défense B1. Détail : `docs/bots.md`, « Plan du tour entier », et
+`docs/journal/2026-12-02-plan-du-tour.md`. Suite : mesure de nuit
+(`plan-contre-b3`, `puzzles-plan`), puis décider s'il devient le niveau par
+défaut de l'application.
 
 Niveau réfléchi fait le 2026-11-27 (chantier 4, `fab_ai::reflechi`, journal
 `docs/journal/2026-11-27-niveau-reflechi.md`) : reste à mesurer sa force selon
