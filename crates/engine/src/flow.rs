@@ -12,7 +12,7 @@ use crate::ids::{ObjectId, PlayerId};
 use crate::script::{Ctx, Op, ScriptRef, Target};
 use crate::state::{
     AfterResolve, ChainLink, CombatStep, EndReason, GameState, Layer, LayerKind, Outcome,
-    RuleTrigger, Stage, Task, Until,
+    RuleTrigger, Stage, Task, Until, STALE_SIG,
 };
 use crate::zones::Zone;
 
@@ -1382,25 +1382,41 @@ impl GameState {
         })
     }
 
-    /// CR 4.5.4d-e, cas étendu (heuristique du simulateur) : plus aucune
-    /// carte dans les decks et les mains, et aucun total de vie n'a changé
-    /// pendant 6 tours de suite. Ce qui reste (une carte injouable en
-    /// arsenal, des capacités déclenchées du héros comme pour Arakni ou
-    /// Dromai) ne fait plus avancer la partie. Appelé une fois à la fin de
-    /// chaque tour.
+    /// CR 4.5.4d-e, cas étendu (heuristique du simulateur) : rien n'a
+    /// bougé pendant 6 tours de suite : ni les totaux de vie, ni le nombre
+    /// de cartes dans les decks, en main, en arsenal, au cimetière, en
+    /// bannissement, ni le nombre de permanents. Soit plus personne ne peut
+    /// faire avancer la partie (blocage, CR 4.5.4d : par exemple decks vides
+    /// et une carte injouable en main, comme Lay Low quand personne
+    /// n'attaque), soit personne ne le veut (impasse, CR 4.5.4e : les deux
+    /// joueurs passent leur tour, main pleine). Appelé une fois à la fin de
+    /// chaque tour, après la pioche : les cartes pitchées sont alors
+    /// revenues sous le deck ou en main.
     fn no_progress(&mut self) -> bool {
-        let no_cards = PlayerId::BOTH.iter().all(|&p| {
-            let ps = self.player(p);
-            ps.deck.is_empty() && ps.hand.is_empty()
-        });
-        let life = [self.players[0].life, self.players[1].life];
-        if !no_cards || life != self.stale_life {
+        let sig = self.progress_signature();
+        if sig != self.stale_sig {
             self.stale_turns = 0;
-            self.stale_life = life;
+            self.stale_sig = sig;
             return false;
         }
         self.stale_turns += 1;
         self.stale_turns >= 6
+    }
+
+    /// Ce qui change quand la partie avance (voir [`Self::no_progress`]).
+    fn progress_signature(&self) -> [i32; STALE_SIG] {
+        let mut sig = [0; STALE_SIG];
+        for (i, ps) in self.players.iter().enumerate() {
+            let s = &mut sig[i * 6..i * 6 + 6];
+            s[0] = ps.life;
+            s[1] = ps.deck.len() as i32;
+            s[2] = ps.hand.len() as i32;
+            s[3] = ps.arsenal.is_some() as i32;
+            s[4] = ps.graveyard.len() as i32;
+            s[5] = ps.banished.len() as i32;
+        }
+        sig[12] = self.permanents.len() as i32;
+        sig
     }
 
     /// Exécute un script hors pile (ex. coûts), pour les tests et les cartes.
