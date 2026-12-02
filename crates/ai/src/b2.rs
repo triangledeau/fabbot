@@ -46,7 +46,8 @@ use crate::b3::{Evaluation, Modele};
 use crate::determinisation::determiniser;
 use crate::{Agent, HeuristicAgent, RandomAgent};
 use fab_engine::{
-    Choice, Decision, GameState, ObjectId, Outcome, PlayerId, PreventRef, Rng, Target, Zone,
+    Choice, Decision, DecisionKind, GameState, ObjectId, Outcome, PlayerId, PreventRef, Rng,
+    Target, Zone,
 };
 use std::time::{Duration, Instant};
 
@@ -90,6 +91,13 @@ pub struct ReglagesB2 {
     /// tard dans les parties simulées (voir `resultat_final`) ; 0 : toutes
     /// les victoires se valent (ancien comportement).
     pub bonus_par_tour: f32,
+    /// Défense par ensembles ([`crate::defense`]) : nombre de parties
+    /// simulées pour choisir tout le bloc d'un coup ; 0 : une carte à la
+    /// fois, comme les autres décisions.
+    pub defense_ensembles: u32,
+    /// Défense par ensembles : une carte est jugée inutile si le bloc garde
+    /// sans elle au moins la puissance de l'attaque + cette marge.
+    pub marge_defense: i16,
 }
 
 impl Default for ReglagesB2 {
@@ -104,6 +112,8 @@ impl Default for ReglagesB2 {
             valeur_carte: 1.5,
             modele: None,
             bonus_par_tour: 0.005,
+            defense_ensembles: 0,
+            marge_defense: 1,
         }
     }
 }
@@ -124,8 +134,10 @@ impl ReglagesB2 {
     /// `c0.5` (constante d'exploration), `p2` (profondeur de l'arbre ; `p0` :
     /// sans limite), `v3` (valeur d'une carte pour l'estimation), `t0` :
     /// parties simulées jusqu'à la fin, `r0.01` (bonus par tour d'une
-    /// victoire rapide ; `r0` : aucun).
-    /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`.
+    /// victoire rapide ; `r0` : aucun), `d600` (défense par ensembles avec
+    /// 600 parties simulées, voir [`crate::defense`] ; `d0` : une carte à la
+    /// fois), `m2` (marge de la défense par ensembles).
+    /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`, `300d600`.
     pub fn depuis_nom(texte: &str) -> Option<Self> {
         let mut r = ReglagesB2::default();
         let nombre = |s: &str| -> (String, usize) {
@@ -149,7 +161,7 @@ impl ReglagesB2 {
             reste = &reste[1..];
             match c {
                 'a' => r.politique = Politique::Aleatoire,
-                't' | 'c' | 'p' | 'v' | 'r' => {
+                't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' => {
                     let (n, l) = nombre(reste);
                     reste = &reste[l..];
                     match c {
@@ -160,6 +172,8 @@ impl ReglagesB2 {
                         }
                         'v' => r.valeur_carte = n.parse().ok()?,
                         'r' => r.bonus_par_tour = n.parse().ok()?,
+                        'd' => r.defense_ensembles = n.parse().ok()?,
+                        'm' => r.marge_defense = n.parse().ok()?,
                         _ => r.exploration = n.parse().ok()?,
                     }
                 }
@@ -212,6 +226,8 @@ pub struct IsmctsAgent {
     pub iterations_faites: u64,
     /// Statistiques : décisions où une recherche a eu lieu.
     pub recherches: u64,
+    /// Défense par ensembles : le bloc choisi pour le maillon en cours.
+    pub(crate) plan_defense: Option<crate::defense::PlanDefense>,
 }
 
 impl IsmctsAgent {
@@ -228,6 +244,7 @@ impl IsmctsAgent {
             evaluation: None,
             iterations_faites: 0,
             recherches: 0,
+            plan_defense: None,
         }
     }
 
@@ -298,8 +315,12 @@ impl IsmctsAgent {
         self.iterations_faites += 1;
     }
 
+    pub(crate) fn rng_mut(&mut self) -> &mut Rng {
+        &mut self.rng
+    }
+
     /// Finit la partie avec la politique ; renvoie le résultat pour le joueur 0.
-    fn simuler(&mut self, g: &mut GameState, tour0: u32) -> f32 {
+    pub(crate) fn simuler(&mut self, g: &mut GameState, tour0: u32) -> f32 {
         let mut aleatoire = RandomAgent::new(self.rng.next_u64());
         let mut n = 0u32;
         while let Some(d) = g.pending.as_ref() {
@@ -367,6 +388,9 @@ impl Agent for IsmctsAgent {
     fn choose(&mut self, state: &GameState, decision: &Decision) -> usize {
         if decision.options.len() <= 1 {
             return 0;
+        }
+        if decision.kind == DecisionKind::Defend && self.reglages.defense_ensembles > 0 {
+            return self.defendre_par_ensembles(state, decision);
         }
         let cles = cles_des_options(state, decision);
         if cles.len() == 1 {
@@ -510,7 +534,7 @@ fn options_par_cle(g: &GameState, d: &Decision, sortie: &mut Vec<(u64, usize)>) 
 /// Clé d'un objet : la carte et sa zone pour une carte « neuve » hors de
 /// l'arène (main, deck, arsenal, pitch, cimetière : les exemplaires
 /// identiques sont interchangeables), l'objet lui-même sinon.
-fn cle_objet(g: &GameState, id: ObjectId) -> u64 {
+pub(crate) fn cle_objet(g: &GameState, id: ObjectId) -> u64 {
     let o = g.obj(id);
     match o.zone {
         Zone::Hand | Zone::Deck | Zone::Arsenal | Zone::Pitch | Zone::Graveyard => {

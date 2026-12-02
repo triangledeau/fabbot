@@ -16,6 +16,7 @@ use fab_engine::{Decision, GameState, Rng};
 pub mod b1;
 pub mod b2;
 pub mod b3;
+pub mod defense;
 pub mod determinisation;
 pub mod elo;
 pub mod plan_tour;
