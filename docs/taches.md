@@ -12,6 +12,7 @@ retire en finissant.
 | 2026-11-26 | Claude | `claude/project-thread-0p5cpk` | Didacticiel « Apprendre » des règles (phase 2 du rapatriement) | `crates/ui/web/apprendre/` (nouveau), `crates/ui/src/api_apprendre.rs` (nouveau), quelques lignes dans `serveur.rs`, `index.html`, `accueil.js` |
 | 2026-11-26 | Claude | `claude/vigilant-fermat-iq5cjs` | B2/B3 : estimation qui comprend le blood debt et les cartes bannies (Levia), mesurée contre B2 | `crates/ai/src/b2.rs`, `b3.rs` (recherche seulement), `docs/bots.md` |
 | 2026-11-29 | Claude (compte Android) | `claude/lucid-keller-v2bhgx` | Appli Android, jalon 4 : tous les écrans écrits ; attend l'essai d'Antoine sur le téléphone et ses retours (brief : `docs/android.md`) | `crates/android/`, `android/`, `docs/android.md`, `docs/android/` |
+| 2026-12-02 | Claude | `claude/project-thread-7klew3` | Défense du bot : choisir tout le bloc d'un coup (B3), mesurée (épreuve B par blocs, match contre B3) | `crates/ai/src/defense.rs` (nouveau), `b2.rs` (réglages, aiguillage de la défense), `crates/sim/src/bin/epreuve_b.rs` (`--blocs`), `docs/bots.md`, `docs/epreuves.md` |
 
 ## Découpage conseillé des prochaines tâches
 
