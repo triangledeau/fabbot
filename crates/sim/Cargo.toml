@@ -18,6 +18,10 @@ path = "src/bin/epreuve_a.rs"
 name = "epreuve-b"
 path = "src/bin/epreuve_b.rs"
 
+[[bin]]
+name = "nuit-b3"
+path = "src/bin/nuit_b3.rs"
+
 [dependencies]
 fab-engine.workspace = true
 fab-ai.workspace = true

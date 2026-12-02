@@ -7,17 +7,33 @@
 # git (data\b3\evaluation.txt, data\side\b1.txt...) : sinon la mise à jour
 # du lendemain (Jouer.bat) est bloquée. Utiliser --sortie resultats\...
 #
-# 1. Vitesse de la Surface : B3 contre B3, 4 parties par paire de decks.
-vitesse-b3 | fab-sim | --tournoi --bots b3 b3 --games 4 --check
+# Deux sections :
+#   [ameliorer] : lancé chaque nuit, pour faire progresser le bot ;
+#   [mesurer]   : lancé seulement si le bot a changé depuis la dernière
+#                 mesure réussie de ce travail (les graines sont fixes : un
+#                 bot inchangé redonne exactement les mêmes chiffres).
+
+[ameliorer]
+# 1. Auto-jeu de B3 (crates\sim\src\bin\nuit_b3.rs) : 200 parties par paire
+#    du champion contre lui-même (B3 à 100 itérations), apprentissage de
+#    nouveaux poids, duel de 16 parties par paire contre le champion ; le
+#    candidat devient champion s'il est meilleur avec certitude.
+#    Résultats : resultats\b3\historique.md et resultats\b3\champion.txt.
+#    Durée estimée sur la Surface : 2 h 30 à 3 h (à mesurer).
+auto-jeu-b3 | nuit-b3 | --apprentissage 200 --duel 16
+
+[mesurer]
 # 2. Contrôle des règles : 1 000 parties B1 contre B1 par paire, vérifiées.
 controle-b1 | fab-sim | --tournoi --bots b1 b1 --games 1000 --check
 # 3. Niveau de B3 contre B2 (16 parties par paire de decks).
 b3-contre-b2 | fab-sim | --tournoi --bots b3 b2 --games 16 --check
-# 4. Matrice B3 contre B3 (100 parties par paire de decks, ± 10 points par case).
-matrice-b3 | fab-sim | --tournoi --bots b3 b3 --games 100 --check --seed 7
-# 5. Épreuve A (docs\epreuves.md) : puzzles exacts du tour, 162 parties B3
+# 4. Épreuve A (docs\epreuves.md) : puzzles exacts du tour, 162 parties B3
 #    contre B3 (chaque paire de decks deux fois), défenses passive et b1.
 puzzles-a | epreuve-a | --parties 162 --budget 1000000 --seed 1
-# 6. Épreuve B (docs\epreuves.md) : regret de B3 contre une référence
+# 5. Épreuve B (docs\epreuves.md) : regret de B3 contre une référence
 #    longue (2 000 mondes par position, parties finies par B1).
 regret-b | epreuve-b | --parties 81 --une-sur 5 --mondes 2000 --seed 1
+# 6. Matrice B3 contre B3 (100 parties par paire de decks, ± 10 points par
+#    case, ≈ 4 h) : en dernier, la plus longue. Elle donne aussi la vitesse
+#    de la Surface (ligne « Durée »).
+matrice-b3 | fab-sim | --tournoi --bots b3 b3 --games 100 --check --seed 7
