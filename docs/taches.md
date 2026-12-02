@@ -12,7 +12,7 @@ retire en finissant.
 | 2026-11-26 | Claude | `claude/project-thread-0p5cpk` | Didacticiel « Apprendre » des règles (phase 2 du rapatriement) | `crates/ui/web/apprendre/` (nouveau), `crates/ui/src/api_apprendre.rs` (nouveau), quelques lignes dans `serveur.rs`, `index.html`, `accueil.js` |
 | 2026-11-26 | Claude | `claude/vigilant-fermat-iq5cjs` | B2/B3 : estimation qui comprend le blood debt et les cartes bannies (Levia), mesurée contre B2 | `crates/ai/src/b2.rs`, `b3.rs` (recherche seulement), `docs/bots.md` |
 | 2026-11-29 | Claude (compte Android) | `claude/lucid-keller-v2bhgx` | Appli Android, jalon 4 : tous les écrans écrits ; attend l'essai d'Antoine sur le téléphone et ses retours (brief : `docs/android.md`) | `crates/android/`, `android/`, `docs/android.md`, `docs/android/` |
-| 2026-12-02 | Claude | `claude/project-thread-gqy9bs` | B3 planifie son tour entier (chantier 2 de la feuille de route) | `crates/ai/src/` (nouveau module `plan_tour.rs`, `lib.rs`, `tour_exact.rs`), `crates/sim/src/bin/` (épreuves), `docs/bots.md`, `docs/epreuves.md` ; ne touche pas `tools/nuit.ps1` |
+| 2026-12-02 | Claude | `claude/project-thread-gqy9bs` | B3 planifie son tour entier (chantier 2 de la feuille de route) ; létal raté avec Hala | `crates/ai/src/` (nouveau module `plan_tour.rs`, `lib.rs`, `tour_exact.rs`), `crates/sim/src/bin/` (épreuves), `docs/bots.md`, `docs/epreuves.md` ; ne touche pas `tools/nuit.ps1` |
 | 2026-12-02 | Claude | `claude/project-thread-o9r6za` | Létal raté avec Hala : départage des options à égalité dans la recherche de B2/B3 (victoire rapide préférée) | `crates/ai/src/b2.rs` (`simuler`, `meilleure_option`), `crates/cards/tests/` (nouveau test), `docs/bots.md` (lignes concernées) |
 
 ## Découpage conseillé des prochaines tâches
