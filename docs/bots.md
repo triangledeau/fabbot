@@ -353,7 +353,46 @@ jouées par le bot testé, donc les puzzles ne sont pas les mêmes d'une
 colonne à l'autre. Dans les puzzles du nouveau B3, deux parties Dorinthea
 contre Florian restent bloquées (les deux passent jusqu'à la limite de
 tours) ; ce blocage existait déjà : en auto-jeu, 12 parties nulles sur 800
-avec le nouveau B3 comme avec l'ancien.
+avec le nouveau B3 comme avec l'ancien. Corrigé le jour même, voir
+« Impasse ».
+
+### Impasse : les deux bots passent leur tour (2026-12-02)
+
+Dans les parties Dorinthea contre Florian, deux B3 passaient leur tour
+main pleine, chacun à son tour, sans fin : personne ne pioche, rien ne
+bouge. Cause : les parties simulées sont jouées par B1, qui attaque
+volontiers ; garder toute sa main pour défendre y paraît bon (l'adversaire
+imaginé vient s'écraser dessus). Exemple (tour 101) : passer 53,5 %, la
+meilleure attaque 43 % ; même en jouant les parties simulées jusqu'au bout,
+passer reste devant (92 % contre 85 %).
+
+Correction (`fab_ai::impasse`, pour B2/B3, le niveau réfléchi et le bot
+« plan ») : au début de sa phase d'action, si la position est celle du
+début de son tour précédent, où le bot avait passé sans rien jouer, passer
+vaut une nulle (½). La recherche essaie alors les autres options, et le bot
+ne repasse que si la meilleure vaut moins qu'une nulle. Le moteur, lui,
+déclare la partie nulle quand rien ne bouge pendant 6 tours (CR 4.5.4e,
+`docs/moteur.md`), ce qui couvre aussi les decks vides avec une carte
+injouable en main (cas vu avec B1) et une boucle du miroir Florian
+(Scepter of Pain un tour sur deux, entièrement prévenu, la carte pitchée
+repiochée). Le moteur seul aide déjà B3 : ses parties simulées partent du
+compteur de tours sans changement de la vraie partie.
+
+Dorinthea contre Florian, B3 contre B3, 200 parties (mêmes graines) :
+
+| Version | Dorinthea | Florian | Nulles | Tours en moyenne |
+|---|---|---|---|---|
+| Avant | 52,0 % | 40,5 % | 15 (limite de tours) | 45,9 |
+| Moteur seul | 56,5 % | 41,0 % | 5 (blocage) | 32,3 |
+| Bot seul | 59,0 % | 41,0 % | 0 | 32,4 |
+| Les deux | 59,0 % | 41,0 % | 0 | 32,4 |
+
+B1 contre B1 (4 000 parties) : 60 parties allaient à la limite de tours
+(decks vides, carte injouable en main) ; elles finissent maintenant nulles
+vers le tour 40, sans changer les victoires. B3 contre B3 sur les 100
+paires (4 parties par paire, 400 parties) : 7 parties à la limite de tours
+avant (dont 4 miroirs Florian), 0 après (4 nulles par blocage, toutes en
+miroir Florian).
 
 ### Défense par ensembles de B3 (2026-12-02)
 

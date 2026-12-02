@@ -202,7 +202,7 @@ impl GameState {
             became: Vec::new(),
             attack_buffs: Vec::new(),
             stale_turns: 0,
-            stale_life: [0, 0],
+            stale_sig: [0; crate::state::STALE_SIG],
             card_pools: Arc::new(PlayerId::BOTH.map(|p| {
                 let lo = &setup.players[p.index()];
                 if lo.pool.is_empty() {

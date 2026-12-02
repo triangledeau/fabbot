@@ -495,6 +495,9 @@ pub enum ApplyError {
     InvalidChoice { index: usize, available: usize },
 }
 
+/// Taille de `GameState::stale_sig`.
+pub const STALE_SIG: usize = 9;
+
 /// L'état complet d'une partie. Il doit rester **peu coûteux à copier**,
 /// car l'annulation et la recherche du bot en font beaucoup. La base de cartes
 /// est immuable et partagée (`Arc`), elle n'est pas recopiée.
@@ -593,11 +596,11 @@ pub struct GameState {
     /// « Your attacks with stealth get +1{p} this turn » (Night's Embrace) :
     /// effets du tour sur toutes les attaques d'un joueur, présentes et futures.
     pub attack_buffs: Vec<AttackBuff>,
-    /// Blocage (CR 4.5.4d), cas étendu : nombre de tours de suite terminés
-    /// sans carte dans les decks et les mains, et sans changement des totaux
-    /// de vie (`stale_life`).
+    /// Blocage ou impasse (CR 4.5.4d-e), cas étendu : nombre de tours de
+    /// suite terminés sans changement de `stale_sig` (vies et tailles des
+    /// zones, voir `GameState::no_progress`).
     pub stale_turns: u8,
-    pub stale_life: [i32; 2],
+    pub stale_sig: [i32; STALE_SIG],
     /// Le card-pool de chaque joueur (cartes qui peuvent aller dans son
     /// deck, `Loadout::pool`), partagé entre les copies de la partie.
     pub card_pools: Arc<[Vec<CardId>; 2]>,

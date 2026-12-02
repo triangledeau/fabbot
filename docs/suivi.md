@@ -305,6 +305,13 @@ Détail : `docs/bots.md`, « Victoire rapide » ; journal
 `docs/journal/2026-12-02-letal-hala.md`. Les mesures du plan contre B3
 sont à refaire contre ce nouveau B3.
 
+**Parties bloquées Dorinthea contre Florian corrigées (2026-12-02)** : le
+moteur déclare nulle une partie où rien ne bouge pendant 6 tours
+(CR 4.5.4d-e), et B2/B3 ne repassent plus leur tour dans une position déjà
+passée des deux côtés si agir vaut mieux qu'une nulle. Dorinthea–Florian
+(B3, 200 parties) : 15 nulles → 0. Détail : `docs/bots.md`, « Impasse » ;
+journal `docs/journal/2026-12-02-impasse-dorinthea-florian.md`.
+
 **Défense de B3 par ensembles (2026-12-02)** : B3 choisit tout son bloc
 d'un coup au lieu d'une carte à la fois (`fab_ai::defense`). **+29 Elo
 contre l'ancien B3** (54,2 % sur 1 600 parties, intervalle +12 à +46) ;

@@ -43,6 +43,7 @@
 //! ([`crate::determinisation`]).
 
 use crate::b2::{cles_des_options, meilleure_option, IsmctsAgent, ReglagesB2, StatOption};
+use crate::impasse::{Impasse, NULLE};
 use crate::Agent;
 use fab_engine::{Decision, DecisionKind, GameState};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -275,6 +276,7 @@ pub struct ReflechiAgent {
     restant: Option<Duration>,
     /// Statistiques : itérations faites depuis la création du bot.
     pub iterations_faites: u64,
+    impasse: Impasse,
 }
 
 impl ReflechiAgent {
@@ -295,6 +297,7 @@ impl ReflechiAgent {
             numero: 0,
             restant: reglages.banque,
             iterations_faites: 0,
+            impasse: Impasse::default(),
         }
     }
 
@@ -335,6 +338,18 @@ impl Agent for ReflechiAgent {
         let cles = cles_des_options(state, decision);
         if cles.len() == 1 {
             return cles[0].1;
+        }
+        // Passer dans une position déjà passée des deux côtés mène à
+        // l'impasse ([`crate::impasse`]) : la recherche ne l'essaie pas.
+        let debut_de_tour = self.impasse.debut_de_tour(state, decision);
+        let passer = cles
+            .iter()
+            .find(|&&(_, i)| decision.options[i] == fab_engine::Choice::Pass)
+            .copied();
+        let impasse = debut_de_tour.is_some_and(|p| self.impasse.repetee(state, p));
+        let exclue = passer.filter(|_| impasse).map(|(k, _)| k);
+        for r in &mut self.recherches {
+            r.racine_exclue = exclue;
         }
         let restant = self.restant;
         let prevu = match restant {
@@ -434,7 +449,27 @@ impl Agent for ReflechiAgent {
         let ecoule = debut.elapsed();
         self.restant = restant.map(|r| r.saturating_sub(ecoule));
         suivi.ecrire(|p| p.banque = self.restant);
-        meilleure_option(&total, &cles).unwrap_or(cles[0].1)
+        for r in &mut self.recherches {
+            r.racine_exclue = None;
+        }
+        let mut i = meilleure_option(&total, &cles).unwrap_or(cles[0].1);
+        if let (true, Some((_, p))) = (impasse, passer) {
+            // Passer vaut une nulle : il ne reste que si toutes les autres
+            // options valent moins.
+            let moyenne = cles
+                .iter()
+                .zip(&total)
+                .find(|(&(_, j), _)| j == i)
+                .map(|(_, s)| s.gains / s.visites.max(1) as f32);
+            if moyenne.is_none_or(|m| m < NULLE) {
+                i = p;
+            }
+        }
+        if let Some(p) = debut_de_tour {
+            self.impasse
+                .noter(state, p, decision.options[i] == fab_engine::Choice::Pass);
+        }
+        i
     }
 }
 
