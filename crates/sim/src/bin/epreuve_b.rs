@@ -5,7 +5,7 @@
 //!     cargo run --release -p fab-sim --bin epreuve-b -- [--parties 81]
 //!         [--une-sur 10] [--mondes 400] [--simulation b1] [--tours 0]
 //!         [--bot b3] [--teste plan] [--decks ira,hala,...] [--seed 1] [--threads N]
-//!         [--details fichier.tsv]
+//!         [--details fichier.tsv] [--blocs] [--marge-ref 3]
 //!
 //! 1. **Banque de positions** : `--parties` parties `--bot` contre `--bot`
 //!    (paires de decks parcourues dans l'ordre, 81 = chaque paire une
@@ -28,6 +28,14 @@
 //!    moyenne est sans biais. Moyenne par type de décision et par deck,
 //!    part des décisions où l'écart est net (plus de 2 erreurs types,
 //!    comparaison appariée sur les mêmes mondes).
+//!
+//! `--blocs` : épreuve de la **défense** seule, bloc par bloc. La banque ne
+//! garde que des premières décisions de défense d'un maillon ; l'option
+//! notée est le **bloc entier** (toutes les cartes déclarées), pas la
+//! première carte. La référence note tous les blocs sans carte inutile
+//! ([`fab_ai::defense::ensembles_candidats`], marge `--marge-ref`) et le
+//! bloc du bot (rejoué depuis la position jusqu'à la fin de la
+//! déclaration).
 
 #[path = "commun/mod.rs"]
 mod commun;
@@ -63,6 +71,8 @@ struct Banque {
     rng: Rng,
     compteur: u32,
     positions: Vec<Position>,
+    /// Ne garder que les premières décisions de défense d'un maillon.
+    blocs: bool,
 }
 
 impl Agent for Banque {
@@ -71,7 +81,9 @@ impl Agent for Banque {
     }
     fn choose(&mut self, g: &GameState, d: &Decision) -> usize {
         let i = self.inner.choose(g, d);
-        if options_distinctes(g, d).len() >= 2 {
+        let gardable =
+            !self.blocs || (d.kind == DecisionKind::Defend && g.declared_defenders.is_empty());
+        if gardable && options_distinctes(g, d).len() >= 2 {
             self.compteur += 1;
             if self.rng.below(self.une_sur as u32) == 0 {
                 self.positions.push(Position {
@@ -264,6 +276,52 @@ fn noter(p: &Position, r: &Reference, graine: u64, eval: &Evaluation) -> Vec<Not
     notes
 }
 
+/// Note de la référence pour chaque bloc de `blocs`, sur les mêmes mondes.
+fn noter_blocs(
+    p: &Position,
+    blocs: &[Vec<fab_engine::ObjectId>],
+    r: &Reference,
+    graine: u64,
+    eval: &Evaluation,
+) -> Vec<Note> {
+    let moi = p.g.pending.as_ref().expect("décision").player;
+    let mut notes: Vec<Note> = (0..blocs.len())
+        .map(|index| Note {
+            cle: String::new(),
+            index,
+            par_monde: Vec::with_capacity(r.mondes as usize),
+        })
+        .collect();
+    let mut rng = Rng::new(graine);
+    let mut agents: [Box<dyn Agent + Send>; 2] = [
+        creer_agent(&r.simulation, graine ^ 1).expect("bot"),
+        creer_agent(&r.simulation, graine ^ 2).expect("bot"),
+    ];
+    for _ in 0..r.mondes {
+        let monde = determiniser(&p.g, moi, &mut rng);
+        let graine_monde = rng.next_u64();
+        for (n, b) in notes.iter_mut().zip(blocs) {
+            let mut s = monde.clone();
+            s.rng = Rng::new(graine_monde);
+            let v =
+                fab_ai::defense::declarer(&mut s, b).then(|| simuler(s, moi, r, &mut agents, eval));
+            n.par_monde.push(v);
+        }
+    }
+    notes
+}
+
+/// Un bloc en clair.
+fn decrire_bloc(g: &GameState, b: &[fab_engine::ObjectId]) -> String {
+    if b.is_empty() {
+        return "aucune carte".into();
+    }
+    b.iter()
+        .map(|&o| decrire_choix(g, Choice::Defend(o)))
+        .collect::<Vec<_>>()
+        .join(" + ")
+}
+
 /// Résultat pour une position.
 struct Mesure {
     graine: u64,
@@ -326,6 +384,8 @@ fn main() {
     // Bot testé sur la banque (par défaut, celui qui joue les parties) :
     // `--teste plan` note les choix d'un autre bot sur les mêmes positions.
     let teste = o.texte("--teste").unwrap_or(&bot).to_lowercase();
+    let blocs = o.drapeau("--blocs");
+    let marge_ref = o.nombre("--marge-ref", 3) as i16;
     for b in [&bot, &teste, &reference.simulation] {
         if !bot_connu(b) {
             eprintln!("bot inconnu « {b} »");
@@ -339,8 +399,13 @@ fn main() {
     let n = decks.len() as u64;
     println!(
         "epreuve-b — regret de {bot} : {parties} parties {bot} contre {bot} ({n} decks), \
-         une décision sur {une_sur} gardée ; référence : {} mondes par position, \
+         une décision {}sur {une_sur} gardée ; référence : {} mondes par position, \
          parties simulées par {} {}, {threads} threads, graine {seed0}",
+        if blocs {
+            "de défense (blocs entiers) "
+        } else {
+            ""
+        },
         reference.mondes,
         reference.simulation,
         if reference.tours == 0 {
@@ -358,6 +423,7 @@ fn main() {
         for _ in 0..threads {
             let (db, table, decks, bot, teste, reference, eval) =
                 (&db, &table, &decks, &bot, &teste, &reference, &eval);
+            let (blocs, marge_ref) = (blocs, marge_ref);
             let (suivant, erreurs, fini, tous) = (&suivant, &erreurs, &fini, &tous);
             s.spawn(move || loop {
                 let k = suivant.fetch_add(1, Ordering::Relaxed);
@@ -374,6 +440,7 @@ fn main() {
                     bot,
                     graine,
                     une_sur,
+                    blocs,
                 ) {
                     Ok(v) => v,
                     Err(e) => {
@@ -382,7 +449,7 @@ fn main() {
                         continue;
                     }
                 };
-                if *teste != *bot {
+                if *teste != *bot && !blocs {
                     for p in &mut positions {
                         let d = p.g.pending.clone().expect("décision");
                         let graine_bot = graine ^ ((p.numero as u64) << 24) ^ 0x7E57;
@@ -395,6 +462,47 @@ fn main() {
                     let d = p.g.pending.as_ref().expect("décision");
                     let moi = d.player;
                     let graine_ref = graine ^ ((p.numero as u64) << 24) ^ ((moi.0 as u64) << 60);
+                    let (deck, adverse) = if moi.0 == 0 { (i, j) } else { (j, i) };
+                    if blocs {
+                        use fab_ai::defense::{bloc_du_bot, cle_ensemble, ensembles_candidats};
+                        let graine_bot = graine ^ ((p.numero as u64) << 24) ^ 0x7E57;
+                        let mut a = creer_agent(teste, graine_bot).expect("bot");
+                        let bloc_bot = bloc_du_bot(&p.g, &mut *a);
+                        let mut liste = ensembles_candidats(&p.g, d, marge_ref);
+                        let k_bot = cle_ensemble(&p.g, &bloc_bot);
+                        let i_bot = match liste.iter().position(|b| cle_ensemble(&p.g, b) == k_bot)
+                        {
+                            Some(k) => k,
+                            None => {
+                                liste.push(bloc_bot.clone());
+                                liste.len() - 1
+                            }
+                        };
+                        if liste.len() < 2 {
+                            continue;
+                        }
+                        let notes = noter_blocs(p, &liste, reference, graine_ref, eval);
+                        let meilleure = notes
+                            .iter()
+                            .max_by(|a, b| a.moyenne(0).total_cmp(&b.moyenne(0)))
+                            .expect("blocs");
+                        let (regret, et) = ecart_apparie(meilleure, &notes[i_bot]);
+                        v.push(Mesure {
+                            graine,
+                            numero: p.numero,
+                            deck,
+                            adverse,
+                            tour: p.g.turn,
+                            type_decision: "défense (bloc entier)".into(),
+                            options: notes.len(),
+                            choix_bot: decrire_bloc(&p.g, &liste[i_bot]),
+                            meilleur: decrire_bloc(&p.g, &liste[meilleure.index]),
+                            regret,
+                            erreur_type: et,
+                            net: regret > 2.0 * et && regret > 0.0,
+                        });
+                        continue;
+                    }
                     let notes = noter(p, reference, graine_ref, eval);
                     let cle_bot = cle(&p.g, d.options[p.choix]);
                     let Some(bot_note) = notes.iter().find(|n| n.cle == cle_bot) else {
@@ -405,7 +513,6 @@ fn main() {
                         .max_by(|a, b| a.moyenne(0).total_cmp(&b.moyenne(0)))
                         .expect("options");
                     let (regret, et) = ecart_apparie(meilleure, bot_note);
-                    let (deck, adverse) = if moi.0 == 0 { (i, j) } else { (j, i) };
                     v.push(Mesure {
                         graine,
                         numero: p.numero,
@@ -527,6 +634,7 @@ fn banque(
     bot: &str,
     graine: u64,
     une_sur: u64,
+    blocs: bool,
 ) -> Result<Vec<Position>, String> {
     let chooser = PlayerId((graine % 2) as u8);
     let mut s0 = creer_side("appris", db, Some(table.clone()), graine ^ 0x51DE).expect("side");
@@ -541,6 +649,7 @@ fn banque(
         rng: Rng::new(graine ^ k ^ 0xBA4C),
         compteur: 0,
         positions: Vec::new(),
+        blocs,
     };
     let mut a = nouveau(0xA5A5);
     let mut b = nouveau(0x5A5A);
@@ -594,8 +703,16 @@ mod tests {
         let db = Arc::new(real::build());
         let decks = lire_decks(&db, Some("ira,hala"));
         let table = table_side(&db);
-        let positions =
-            banque(&db, &table, [&decks[0].pool, &decks[1].pool], "b1", 5, 1).expect("partie");
+        let positions = banque(
+            &db,
+            &table,
+            [&decks[0].pool, &decks[1].pool],
+            "b1",
+            5,
+            1,
+            false,
+        )
+        .expect("partie");
         assert!(!positions.is_empty());
         for p in &positions {
             let d = p.g.pending.as_ref().unwrap();
@@ -621,8 +738,16 @@ mod tests {
         let decks = lire_decks(&db, Some("ira,hala"));
         let table = table_side(&db);
         let eval = Modele::par_defaut().indexer(&db);
-        let positions =
-            banque(&db, &table, [&decks[0].pool, &decks[1].pool], "b1", 5, 20).expect("partie");
+        let positions = banque(
+            &db,
+            &table,
+            [&decks[0].pool, &decks[1].pool],
+            "b1",
+            5,
+            20,
+            false,
+        )
+        .expect("partie");
         let r = Reference {
             mondes: 6,
             simulation: "b1".into(),
