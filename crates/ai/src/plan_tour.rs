@@ -58,6 +58,11 @@ pub struct ReglagesPlan {
     /// Part des mondes où une option doit tuer pour que le plan la joue
     /// (mode létal).
     pub seuil: f32,
+    /// 0 : la fin du tour est notée par l'estimation apprise. N > 0 : la
+    /// meilleure fin de tour de chaque option est jouée ensuite par B1 (les
+    /// deux joueurs) jusqu'au N-ième tour après celui-ci, puis estimée,
+    /// comme les parties simulées de B3.
+    pub tours: u32,
 }
 
 impl Default for ReglagesPlan {
@@ -67,6 +72,7 @@ impl Default for ReglagesPlan {
             budget: 4_000,
             complet: false,
             seuil: 0.5,
+            tours: 0,
         }
     }
 }
@@ -74,6 +80,7 @@ impl Default for ReglagesPlan {
 impl ReglagesPlan {
     /// Lit des réglages écrits après « plan- » : `m8` (mondes), `n4000`
     /// (noeuds par monde), `s50` (seuil du létal, en %), `c` (plan complet),
+    /// `t4` (fins de tour jouées par B1 pendant 4 tours puis estimées),
     /// dans n'importe quel ordre. Ex. : `m16n20000`, `c`.
     pub fn depuis_nom(texte: &str) -> Option<Self> {
         let mut r = ReglagesPlan::default();
@@ -91,6 +98,7 @@ impl ReglagesPlan {
                 'm' => r.mondes = n as u32,
                 'n' => r.budget = n,
                 's' if n <= 100 => r.seuil = n as f32 / 100.0,
+                't' => r.tours = n as u32,
                 _ => return None,
             }
         }
@@ -148,9 +156,21 @@ struct Recherche<'a> {
     pitchs_vus: HashSet<(u64, Vec<u64>)>,
     paiements: u64,
     pub noeuds: u64,
+    /// Garder la meilleure fin de tour de l'option en cours.
+    garder_fin: bool,
+    meilleure_fin: Option<(f32, GameState)>,
 }
 
 impl Recherche<'_> {
+    /// Note une fin de tour (et la garde si c'est la meilleure).
+    fn fin(&mut self, g: GameState) -> f32 {
+        let v = noter(&g, self.moi, self.eval);
+        if self.garder_fin && self.meilleure_fin.as_ref().is_none_or(|(m, _)| v > *m) {
+            self.meilleure_fin = Some((v, g));
+        }
+        v
+    }
+
     /// Avance tant que ce n'est pas à `moi` de choisir entre plusieurs
     /// options (B1 joue pour l'adversaire).
     fn avancer(&mut self, g: &mut GameState) {
@@ -173,7 +193,7 @@ impl Recherche<'_> {
         loop {
             self.avancer(&mut g);
             if fin_du_tour(&g, self.tour0) {
-                return noter(&g, self.moi, self.eval);
+                return self.fin(g);
             }
             let d = g.pending.clone().expect("décision");
             let i = self.b1.choose(&g, &d);
@@ -200,7 +220,7 @@ impl Recherche<'_> {
             p => p,
         };
         if fin_du_tour(&g, self.tour0) {
-            return Some(noter(&g, self.moi, self.eval));
+            return Some(self.fin(g));
         }
         if self.reste == 0 {
             return Some(self.finir_avec_b1(g));
@@ -260,6 +280,7 @@ fn valeurs_dans_un_monde(
     moi: PlayerId,
     cles: &[(u64, usize)],
     budget: u64,
+    tours: u32,
     b1: &mut HeuristicAgent,
     eval: &Evaluation,
 ) -> (Vec<Option<f32>>, u64) {
@@ -273,6 +294,8 @@ fn valeurs_dans_un_monde(
         pitchs_vus: HashSet::new(),
         paiements: 0,
         noeuds: 0,
+        garder_fin: tours > 0,
+        meilleure_fin: None,
     };
     let part = (budget / cles.len().max(1) as u64).max(1);
     let mut v = Vec::with_capacity(cles.len());
@@ -287,9 +310,44 @@ fn valeurs_dans_un_monde(
         r.noeuds += 1;
         let mut suite = monde.clone();
         let _ = suite.apply(i);
-        v.push(r.explorer(suite, None));
+        r.meilleure_fin = None;
+        let x = r.explorer(suite, None);
+        let x = match (x, r.meilleure_fin.take()) {
+            (Some(x), Some((_, fin))) if x < 1.0 && tours > 0 => {
+                Some(prolonger(fin, moi, monde.turn + tours, r.b1, eval))
+            }
+            (x, _) => x,
+        };
+        v.push(x);
     }
     (v, r.noeuds)
+}
+
+/// Joue la suite de la partie avec B1 (les deux joueurs) jusqu'au tour
+/// `jusqua`, puis estime : chances de gagner de `moi`.
+fn prolonger(
+    mut g: GameState,
+    moi: PlayerId,
+    jusqua: u32,
+    b1: &mut HeuristicAgent,
+    eval: &Evaluation,
+) -> f32 {
+    let mut n = 0u32;
+    while let Some(d) = g.pending.as_ref() {
+        if g.turn >= jusqua || n > 100_000 {
+            break;
+        }
+        let i = if d.options.len() == 1 {
+            0
+        } else {
+            let d = d.clone();
+            b1.choose(&g, &d)
+        };
+        let _ = g.apply(i);
+        n += 1;
+    }
+    // Une victoire plus tard n'est pas un létal de ce tour.
+    noter(&g, moi, eval).min(0.999)
 }
 
 /// B3 qui planifie son tour : le planificateur pendant son tour
@@ -337,7 +395,15 @@ impl PlanAgent {
         for _ in 0..self.reglages.mondes.max(1) {
             let monde = determiniser(state, moi, &mut self.rng);
             let (v, noeuds) =
-                valeurs_dans_un_monde(&monde, moi, cles, self.reglages.budget, &mut self.b1, eval);
+                valeurs_dans_un_monde(
+                &monde,
+                moi,
+                cles,
+                self.reglages.budget,
+                self.reglages.tours,
+                &mut self.b1,
+                eval,
+            );
             self.noeuds += noeuds;
             for (k, x) in v.into_iter().enumerate() {
                 if let Some(x) = x {
