@@ -317,8 +317,12 @@ ou `add_prevention` (filtre de source, « if you prevent damage this way »).
   `permit_play_face_down` (Arakni, Trap-Door).
 - CR 5.3.5a : une carte que sa propre résolution envoie ailleurs (Relentless
   Pursuit, sous le deck) garde le go again imprimé de sa couche.
-- Blocage (CR 4.5.4d), cas étendu pour le simulateur : decks et mains vides
-  et aucune vie qui change pendant 6 tours (`no_progress`).
+- Blocage et impasse (CR 4.5.4d-e), cas étendu pour le simulateur : partie
+  nulle quand rien ne bouge pendant 6 tours de suite (vies, cimetières,
+  bannissements, nombre de permanents, nombre de cartes deck + main +
+  arsenal de chaque joueur ; `no_progress`). Couvre une carte injouable
+  gardée en main decks vides, deux joueurs qui passent leur tour main
+  pleine, et une carte pitchée pour rien puis repiochée en boucle.
 
 ## Les événements et le journal du tour
 
