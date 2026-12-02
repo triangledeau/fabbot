@@ -1,8 +1,14 @@
 # Travaux de nuit sur la Surface
 
 Chantier 0 de `docs/feuille-de-route-top8.md`. Le calcul lourd (tournois,
-mesures, plus tard les épreuves et les apprentissages) tourne **la nuit
-sur la Surface**, sans session Claude ouverte : il ne coûte aucun token.
+mesures, épreuves, apprentissage) tourne **la nuit sur la Surface**, sans
+session Claude ouverte : il ne coûte aucun token.
+
+**Depuis le 2026-12-02, la nuit sert d'abord à faire progresser le bot**
+(auto-jeu de B3, programme `nuit-b3`). Les mesures (tournois, épreuves A
+et B, matrice) ne sont relancées que si le bot a changé : avec des graines
+fixes, un bot inchangé redonne exactement les mêmes chiffres (nuits du 28/11
+au 01/12, toutes identiques).
 Le lendemain, une session Claude lit le fichier de résultats (accès au
 dossier `C:\Users\abiot\fabbot`), ou le propriétaire l'ouvre lui-même.
 
@@ -27,8 +33,30 @@ la liste de nuit à la main, à n'importe quelle heure : double-cliquer sur
 - la **session Windows ouverte** (l'écran peut être verrouillé : la tâche
   tourne pour l'utilisateur connecté) ;
 - le PC allumé ou en veille : la tâche demande à réveiller le PC
-  (« réveil programmé »). Pendant les travaux, le script empêche lui-même
-  la mise en veille (l'écran peut s'éteindre).
+  (« réveil programmé »). À la fin de chaque nuit, le script permet les
+  « minuteurs de réveil » **sur secteur** (réglage Windows, sans effet sur
+  la veille elle-même), pour que ce réveil soit obéi : nuit du 29/11, départ
+  à 0 h 20 au lieu de 23 h.
+
+**Veille empêchée seulement pendant le calcul.** Pendant les travaux, et
+seulement pendant eux :
+1. le script pose une « demande d'alimentation » Windows (on la voit avec
+   `powercfg /requests`, raison « fabbot : calcul de nuit ») : pas de mise
+   en veille par inactivité, l'écran peut s'éteindre ;
+2. sur secteur, la **fermeture du capot ne fait rien** et le **bouton
+   d'alimentation éteint seulement l'écran**. Nuit du 30/11 : la Surface
+   s'est endormie pendant le calcul (le premier travail, 9 minutes
+   d'habitude, a duré 5 h 21) ; une veille demandée par le bouton ou le
+   capot passe outre la demande 1.
+
+À la fin des travaux (ou si le script s'arrête sur une erreur), la demande
+est retirée et les réglages d'origine du capot et des boutons sont remis :
+la Surface peut se rendormir. Si le script a été tué, les réglages
+d'origine, notés dans `resultats\nuit\veille-a-retablir.txt`, sont remis au
+lancement suivant. Le menu **Démarrer > Mettre en veille** met toujours le
+PC en veille : ne pas s'en servir pendant une nuit de calcul. Le `resume.md`
+indique l'alimentation (secteur ou batterie), ce que le script a posé, et
+les mises en veille notées par Windows pendant la nuit.
 
 **Surface en veille** : en veille moderne, Windows ne réveille pas
 toujours la Surface à l'heure (nuit du 27 au 28/11 : rien à 23 h, départ
@@ -73,7 +101,22 @@ Si le script est lancé deux fois le même jour, le second dossier s'appelle
 
 Une ligne par travail, `nom | programme | arguments` ; les lignes qui
 commencent par `#` sont ignorées. `programme` est un programme du paquet
-`fab-sim` (`fab-sim`, `analyse`…).
+`fab-sim` (`fab-sim`, `nuit-b3`, `epreuve-a`…).
+
+Deux sections :
+- **`[ameliorer]`** : lancé chaque nuit (faire progresser le bot) ;
+- **`[mesurer]`** : lancé seulement si le bot a changé depuis la dernière
+  mesure **réussie** de ce travail. « Le bot » = les versions git de
+  `crates/engine`, `crates/cards`, `crates/ai`, `crates/fab-match`,
+  `crates/sim`, `data/b3`, `data/side`, `data/decks` et `data/cards` ; un
+  changement de la ligne du travail compte aussi. Une mesure arrêtée à
+  l'heure limite est refaite la nuit suivante. Mémoire des mesures :
+  `resultats\nuit\mesures\<nom>.txt` (le `resume.md` d'une nuit sans
+  changement renvoie au dossier de la dernière mesure). Hors de `main`,
+  avec des fichiers modifiés ou avec l'option `-Mesurer`, tout est mesuré.
+
+Les lignes placées avant toute section sont lancées chaque nuit (c'est le
+cas d'une liste du soir `a-faire.txt` sans section).
 
 - **Liste par défaut** : `tools\nuit\travaux.txt` (suivie par git ; une
   session Claude la change par pull request).
@@ -91,15 +134,54 @@ le fichier dans une pull request si le résultat est meilleur.
 
 Options de `nuit.bat` / `nuit.ps1` : `-Essai` (liste courte
 `tools\nuit\essai.txt`), `-Fin 07:30` (heure limite), `-Discret` (priorité
-basse, pour garder le PC utilisable dans la journée), `-SansMiseAJour`.
+basse, pour garder le PC utilisable dans la journée), `-SansMiseAJour`,
+`-Mesurer` (relancer les mesures même si le bot n'a pas changé).
+
+## L'auto-jeu de B3 (`nuit-b3`)
+
+Chaque nuit, `nuit-b3` (`crates/sim/src/bin/nuit_b3.rs`) tente une
+nouvelle génération de l'évaluation de B3 :
+1. **champion** = `resultats\b3\champion.txt`, les meilleurs poids trouvés
+   par les nuits ; au départ (ou si `data/b3/evaluation.txt` a changé
+   depuis), ce sont les poids du dépôt ;
+2. **apprentissage** : 200 parties par paire de decks (20 000 parties) du
+   champion contre lui-même, B3 à 100 itérations (`fab-sim --apprendre-b3`),
+   sur des graines nouvelles chaque nuit ; d'où des poids **candidats** ;
+3. **duel** : 16 parties par paire (1 600 parties), B3 candidat contre B3
+   champion ;
+4. **verdict** : le candidat devient champion seulement s'il est meilleur
+   **avec certitude** (toute la fourchette à 95 % de l'écart d'Elo
+   au-dessus de 0). L'ancien champion est gardé dans
+   `resultats\b3\generations\` ; chaque nuit ajoute une ligne à
+   `resultats\b3\historique.md`.
+
+`nuit-b3` n'écrit jamais dans le dépôt. Quand le `resume.md` dit « À FAIRE
+ENTRER DANS LE DÉPÔT », une session Claude copie `resultats\b3\champion.txt`
+dans `data/b3/evaluation.txt` (en gardant l'ancien dans `data/b3/`), relance
+les tests et fait une pull request ; la nuit suivante, le bot ayant changé,
+les mesures sont refaites.
+
+**À savoir** : les dernières générations apprises de la même façon ont peu
+ou pas progressé (3e génération +14 Elo, 4e −22 puis −9 : voir
+`docs/bots.md`). Beaucoup de nuits diront sans doute « pas mieux » ; les
+gros gains attendus viennent des chantiers de code de la feuille de route
+(létal de Hala, défense, planification du tour entier), faits par des
+sessions Claude. La nuit qui suit chacun de ces changements les mesure
+d'elle-même.
 
 ## Liste par défaut actuelle
 
-| Travail | Pourquoi | Durée estimée (à mesurer) |
-|---|---|---|
-| `vitesse-b3` : B3 contre B3, 4 parties par paire | chronométrer la Surface (parties par seconde) | quelques minutes |
-| `controle-b1` : B1 contre B1, 1 000 parties par paire, vérifiées | détecter une erreur de règles après une mise à jour | quelques minutes |
-| `b3-contre-b2` : 16 parties par paire | suivre le niveau de B3 | ≈ 10 à 20 min |
-| `matrice-b3` : B3 contre B3, 100 parties par paire | matrice des matchups (± 10 points par case) | ≈ 1 à 2 h |
-| `puzzles-a` : épreuve A, 162 parties B3 contre B3, puzzles exacts (`docs/epreuves.md`) | taux de puzzles résolus et de létaux trouvés par B3 | ≈ 10 à 20 min (dans le conteneur : 81 parties en 4,6 min sur 4 threads) |
-| `regret-b` : épreuve B, 81 parties, une décision sur 5, 2 000 mondes (`docs/epreuves.md`) | regret de B3 par type de décision et par deck | ≈ 40 min à 1 h 30 (dans le conteneur : 400 mondes en 8 min sur 4 threads) |
+| Section | Travail | Pourquoi | Durée sur la Surface |
+|---|---|---|---|
+| améliorer | `auto-jeu-b3` : `nuit-b3`, 200 parties par paire puis duel de 16 par paire | faire progresser l'évaluation de B3 | ≈ 2 h 30 à 3 h (à mesurer) |
+| mesurer | `controle-b1` : B1 contre B1, 1 000 parties par paire, vérifiées | détecter une erreur de règles après une mise à jour | ≈ 20 s |
+| mesurer | `b3-contre-b2` : 16 parties par paire | suivre le niveau de B3 | ≈ 35 min |
+| mesurer | `puzzles-a` : épreuve A, 162 parties B3 contre B3, puzzles exacts (`docs/epreuves.md`) | taux de puzzles résolus et de létaux trouvés par B3 | ≈ 16 min |
+| mesurer | `regret-b` : épreuve B, 81 parties, une décision sur 5, 2 000 mondes (`docs/epreuves.md`) | regret de B3 par type de décision et par deck | ≈ 45 min |
+| mesurer | `matrice-b3` : B3 contre B3, 100 parties par paire | matrice des matchups (± 10 points par case) ; donne aussi la vitesse | ≈ 4 h |
+
+Une nuit sans changement du bot dure donc ≈ 3 h, puis la Surface peut se
+rendormir. Une nuit après un changement dure ≈ 8 h 30 : si elle part en
+retard, la matrice (en dernier) est arrêtée à 7 h 30 et refaite la nuit
+suivante. L'ancien travail `vitesse-b3` est retiré : la matrice donne la
+vitesse.

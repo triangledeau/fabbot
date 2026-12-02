@@ -1,3 +1,6 @@
 # Essai rapide du script de nuit (tools\nuit.bat -Essai) : quelques minutes.
 essai-b1 | fab-sim | --tournoi --bots b1 b0 --games 4 --check
 essai-b3 | fab-sim | --tournoi --bots b3 b1 --games 1 --check
+# Auto-jeu de B3 en tout petit, dans un dossier à part (ne touche pas au
+# champion des vraies nuits).
+essai-auto-jeu | nuit-b3 | --apprentissage 1 --duel 1 --bot-apprentissage b3-20 --dossier resultats\b3-essai
