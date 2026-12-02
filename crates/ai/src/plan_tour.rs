@@ -21,9 +21,16 @@
 //!    l'estimation apprise de B3 ([`crate::b3::Evaluation`]) de la position
 //!    au début du tour adverse (vies, cartes en main, arsenal, permanents…),
 //!    plafonnée sous 1 ;
-//! 4. la valeur d'une option dans un monde est celle de la **meilleure** fin
-//!    de tour qui commence par elle ; on fait la moyenne sur les mondes et on
-//!    joue l'option de plus grande moyenne.
+//! 4. la **meilleure** fin de tour de chaque option (selon cette note) est
+//!    ensuite **prolongée** : B1 joue les deux joueurs pendant `tours` tours
+//!    (4 par défaut, comme les parties simulées de B3), puis la position est
+//!    estimée. Sans cette suite (`t0`), le plan perd contre B3 (45,6 %) :
+//!    l'estimation de fin de tour voit mal la menace du tour adverse ;
+//! 5. on fait la moyenne sur les mondes et on joue l'option de plus grande
+//!    moyenne (un létal ce tour vaut 1, toute autre fin reste sous 1).
+//!
+//! Mesures (`docs/bots.md`) : contre B3, 53,0 % puis 54,0 % (2 400 parties,
+//! environ +26 Elo).
 //!
 //! Le plan est refait à chaque décision du tour (la position a pu changer :
 //! défense adverse, carte piochée).
@@ -51,9 +58,10 @@ pub struct ReglagesPlan {
     pub mondes: u32,
     /// Noeuds au plus par monde (partagés entre les options de la racine).
     pub budget: u64,
-    /// `true` : le plan choisit toujours (plan « complet ») ; `false` : le
-    /// plan ne choisit que s'il trouve un **létal** dans au moins `seuil` des
-    /// mondes, sinon B3 choisit (réglage par défaut, voir `docs/bots.md`).
+    /// `true` (défaut) : le plan choisit toujours (plan « complet ») ;
+    /// `false` : le plan ne choisit que s'il trouve un **létal** dans au
+    /// moins `seuil` des mondes, sinon B3 choisit (mesuré neutre, voir
+    /// `docs/bots.md`).
     pub complet: bool,
     /// Part des mondes où une option doit tuer pour que le plan la joue
     /// (mode létal).
@@ -68,32 +76,36 @@ pub struct ReglagesPlan {
 impl Default for ReglagesPlan {
     fn default() -> Self {
         ReglagesPlan {
-            mondes: 8,
-            budget: 4_000,
-            complet: false,
+            mondes: 24,
+            budget: 2_000,
+            complet: true,
             seuil: 0.5,
-            tours: 0,
+            tours: 4,
         }
     }
 }
 
 impl ReglagesPlan {
     /// Lit des réglages écrits après « plan- » : `m8` (mondes), `n4000`
-    /// (noeuds par monde), `s50` (seuil du létal, en %), `c` (plan complet),
-    /// `t4` (fins de tour jouées par B1 pendant 4 tours puis estimées),
-    /// dans n'importe quel ordre. Ex. : `m16n20000`, `c`.
+    /// (noeuds par monde), `t4` (fins de tour jouées par B1 pendant 4 tours
+    /// puis estimées ; `t0` : estimées tout de suite), `l` (létal seulement),
+    /// `s50` (seuil du létal, en %), dans n'importe quel ordre. Ex. :
+    /// `m48n4000`, `t0`, `l`.
     pub fn depuis_nom(texte: &str) -> Option<Self> {
         let mut r = ReglagesPlan::default();
         let mut reste = texte;
         while let Some(c) = reste.chars().next() {
             reste = &reste[1..];
-            if c == 'c' {
-                r.complet = true;
+            if c == 'l' {
+                r.complet = false;
                 continue;
             }
             let n: String = reste.chars().take_while(|c| c.is_ascii_digit()).collect();
             reste = &reste[n.len()..];
-            let n: u64 = n.parse().ok().filter(|&n| n > 0)?;
+            let n: u64 = n.parse().ok()?;
+            if n == 0 && c != 't' {
+                return None;
+            }
             match c {
                 'm' => r.mondes = n as u32,
                 'n' => r.budget = n,
