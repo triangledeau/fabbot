@@ -11,7 +11,8 @@
 //!    options légales **dans ce monde** ;
 //! 3. **ajouter** une option jamais essayée à l'arbre ;
 //! 4. **finir la partie** très vite avec un bot simple (B1 par défaut) pour
-//!    les deux joueurs, et noter le résultat (victoire 1, nulle ½, défaite 0) ;
+//!    les deux joueurs, et noter le résultat (victoire 1, nulle ½, défaite 0 ;
+//!    une victoire rapide vaut un peu plus qu'une victoire lente) ;
 //! 5. **remonter** ce résultat dans chaque décision du chemin.
 //!
 //! À la fin, il joue l'option de la racine la plus souvent choisie.
@@ -297,12 +298,16 @@ impl IsmctsAgent {
         while let Some(d) = g.pending.as_ref() {
             if let Some(t) = self.reglages.tours_simules {
                 if g.turn >= tour0 + t {
-                    return match &self.evaluation {
+                    let e = match &self.evaluation {
                         Some((_, e)) if self.reglages.modele.is_some() => {
                             e.estimer_pour_la_recherche(g)
                         }
                         _ => estimer(g, self.reglages.valeur_carte),
                     };
+                    // Une estimation reste entre la pire défaite et la
+                    // moins bonne victoire (voir `resultat_final`).
+                    let m = BONUS_PAR_TOUR * t.min(TOURS_COMPTES) as f32;
+                    return m + e * (1.0 - 2.0 * m);
                 }
             }
             let i = if d.options.len() == 1 {
@@ -319,11 +324,30 @@ impl IsmctsAgent {
                 break;
             }
         }
-        match g.outcome {
-            Some(Outcome::Winner(p)) if p == PlayerId::P0 => 1.0,
-            Some(Outcome::Winner(_)) => 0.0,
-            _ => 0.5,
-        }
+        resultat_final(g, tour0)
+    }
+}
+
+/// Écart entre une victoire et la même victoire un tour plus tard (et entre
+/// une défaite et la même défaite un tour plus tard).
+const BONUS_PAR_TOUR: f32 = 0.005;
+/// Au-delà de ce nombre de tours, gagner (ou perdre) plus tard ne change plus
+/// la note.
+const TOURS_COMPTES: u32 = 10;
+
+/// Note d'une partie simulée finie, pour le joueur 0 : victoire près de 1,
+/// défaite près de 0, nulle ½. Une victoire vaut un peu plus si elle arrive
+/// plus tôt (et une défaite un peu moins si elle arrive plus tôt) : sans
+/// cela, quand toutes les options gagnent, la recherche les voit à égalité et
+/// peut remettre un létal à plus tard indéfiniment (bug du létal raté avec
+/// Hala, qui activait Hala au lieu d'attaquer avec Zenith Blade). Toute
+/// victoire reste au-dessus de toute estimation, toute défaite en dessous.
+fn resultat_final(g: &GameState, tour0: u32) -> f32 {
+    let tours = g.turn.saturating_sub(tour0).min(TOURS_COMPTES) as f32;
+    match g.outcome {
+        Some(Outcome::Winner(p)) if p == PlayerId::P0 => 1.0 - BONUS_PAR_TOUR * tours,
+        Some(Outcome::Winner(_)) => BONUS_PAR_TOUR * tours,
+        _ => 0.5,
     }
 }
 
