@@ -86,6 +86,10 @@ pub struct ReglagesB2 {
     /// Estimation apprise (B3, [`crate::b3`]) à la place de la formule fixe
     /// (vie + cartes) ; `None` : la formule fixe de B2.
     pub modele: Option<&'static Modele>,
+    /// Écart de note entre une victoire et la même victoire un tour plus
+    /// tard dans les parties simulées (voir `resultat_final`) ; 0 : toutes
+    /// les victoires se valent (ancien comportement).
+    pub bonus_par_tour: f32,
 }
 
 impl Default for ReglagesB2 {
@@ -99,6 +103,7 @@ impl Default for ReglagesB2 {
             profondeur: 1,
             valeur_carte: 1.5,
             modele: None,
+            bonus_par_tour: 0.005,
         }
     }
 }
@@ -118,8 +123,9 @@ impl ReglagesB2 {
     /// simulées arrêtées après 4 tours), `a` (parties simulées par B0),
     /// `c0.5` (constante d'exploration), `p2` (profondeur de l'arbre ; `p0` :
     /// sans limite), `v3` (valeur d'une carte pour l'estimation), `t0` :
-    /// parties simulées jusqu'à la fin.
-    /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`.
+    /// parties simulées jusqu'à la fin, `r0.01` (bonus par tour d'une
+    /// victoire rapide ; `r0` : aucun).
+    /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`.
     pub fn depuis_nom(texte: &str) -> Option<Self> {
         let mut r = ReglagesB2::default();
         let nombre = |s: &str| -> (String, usize) {
@@ -143,7 +149,7 @@ impl ReglagesB2 {
             reste = &reste[1..];
             match c {
                 'a' => r.politique = Politique::Aleatoire,
-                't' | 'c' | 'p' | 'v' => {
+                't' | 'c' | 'p' | 'v' | 'r' => {
                     let (n, l) = nombre(reste);
                     reste = &reste[l..];
                     match c {
@@ -153,6 +159,7 @@ impl ReglagesB2 {
                                 Some(n.parse().ok()?).filter(|&p| p > 0).unwrap_or(u32::MAX)
                         }
                         'v' => r.valeur_carte = n.parse().ok()?,
+                        'r' => r.bonus_par_tour = n.parse().ok()?,
                         _ => r.exploration = n.parse().ok()?,
                     }
                 }
@@ -306,7 +313,7 @@ impl IsmctsAgent {
                     };
                     // Une estimation reste entre la pire défaite et la
                     // moins bonne victoire (voir `resultat_final`).
-                    let m = BONUS_PAR_TOUR * t.min(TOURS_COMPTES) as f32;
+                    let m = self.reglages.bonus_par_tour * t.min(TOURS_COMPTES) as f32;
                     return m + e * (1.0 - 2.0 * m);
                 }
             }
@@ -324,13 +331,10 @@ impl IsmctsAgent {
                 break;
             }
         }
-        resultat_final(g, tour0)
+        resultat_final(g, tour0, self.reglages.bonus_par_tour)
     }
 }
 
-/// Écart entre une victoire et la même victoire un tour plus tard (et entre
-/// une défaite et la même défaite un tour plus tard).
-const BONUS_PAR_TOUR: f32 = 0.005;
 /// Au-delà de ce nombre de tours, gagner (ou perdre) plus tard ne change plus
 /// la note.
 const TOURS_COMPTES: u32 = 10;
@@ -342,11 +346,11 @@ const TOURS_COMPTES: u32 = 10;
 /// peut remettre un létal à plus tard indéfiniment (bug du létal raté avec
 /// Hala, qui activait Hala au lieu d'attaquer avec Zenith Blade). Toute
 /// victoire reste au-dessus de toute estimation, toute défaite en dessous.
-fn resultat_final(g: &GameState, tour0: u32) -> f32 {
+fn resultat_final(g: &GameState, tour0: u32, bonus_par_tour: f32) -> f32 {
     let tours = g.turn.saturating_sub(tour0).min(TOURS_COMPTES) as f32;
     match g.outcome {
-        Some(Outcome::Winner(p)) if p == PlayerId::P0 => 1.0 - BONUS_PAR_TOUR * tours,
-        Some(Outcome::Winner(_)) => BONUS_PAR_TOUR * tours,
+        Some(Outcome::Winner(p)) if p == PlayerId::P0 => 1.0 - bonus_par_tour * tours,
+        Some(Outcome::Winner(_)) => bonus_par_tour * tours,
         _ => 0.5,
     }
 }

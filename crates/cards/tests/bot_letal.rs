@@ -73,3 +73,30 @@ fn b2_attaque_avec_zenith_blade_pour_le_letal_au_lieu_d_activer_hala() {
         choisit_zenith_blade("b2", graine);
     }
 }
+
+#[test]
+fn sans_bonus_de_victoire_rapide_b3_remet_le_letal_a_plus_tard() {
+    // Témoin : avec `r0` (toutes les victoires se valent, l'ancien
+    // comportement), B3 voit les trois options à égalité et garde la
+    // première, activer Hala.
+    let t = hala_a_un_coup_du_letal();
+    let hala = t.g.player(P0).hero;
+    let mut agent = creer_agent("b3-300r0", 1).unwrap();
+    let d = t.g.pending_decision().unwrap().clone();
+    let i = agent.choose(&t.g, &d);
+    assert!(
+        matches!(d.options[i], Choice::Activate(o, _) if o == hala),
+        "choix : {:?}",
+        d.options[i]
+    );
+}
+
+#[test]
+fn le_bonus_de_victoire_rapide_se_regle_par_son_nom() {
+    use fab_ai::b2::ReglagesB2;
+    assert_eq!(ReglagesB2::default().bonus_par_tour, 0.005);
+    assert_eq!(ReglagesB2::depuis_nom("300r0").unwrap().bonus_par_tour, 0.0);
+    let r = ReglagesB2::depuis_nom("200t2r0.01").unwrap();
+    assert_eq!((r.iterations, r.tours_simules), (200, Some(2)));
+    assert_eq!(r.bonus_par_tour, 0.01);
+}
