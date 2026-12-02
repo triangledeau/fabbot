@@ -1,0 +1,380 @@
+//! Planifier son tour en entier (chantier 2 de
+//! `docs/feuille-de-route-top8.md`).
+//!
+//! B3 choisit une décision à la fois : pour chaque option, il imagine des
+//! mondes et finit la partie avec B1. Les décisions suivantes du même tour
+//! (quelle carte ensuite, que pitcher, garder une carte pour bloquer…) sont
+//! donc jouées par B1 dans ses simulations, et un enchaînement que B1 ne
+//! voit pas (aiguiser Zenith Blade puis attaquer avec le go again, garder
+//! les ressources pour l'arme…) échappe à B3.
+//!
+//! Le **planificateur** fait autrement pendant son propre tour :
+//! 1. il imagine `mondes` mondes possibles (main adverse et ordre des decks
+//!    tirés au hasard, comme B3 : [`crate::determinisation`]) ;
+//! 2. dans chaque monde, il **énumère les façons de finir le tour** à partir
+//!    de chaque option (même recherche que le solveur exact des puzzles,
+//!    [`crate::tour_exact`] : deux exemplaires identiques essayés une fois,
+//!    un ensemble de cartes pitchées essayé une fois par paiement) ; les
+//!    décisions de l'adversaire (défense, réactions) sont prises par B1 dans
+//!    ce monde ;
+//! 3. chaque fin de tour est notée : **1** si l'adversaire est mort, sinon
+//!    l'estimation apprise de B3 ([`crate::b3::Evaluation`]) de la position
+//!    au début du tour adverse (vies, cartes en main, arsenal, permanents…),
+//!    plafonnée sous 1 ;
+//! 4. la valeur d'une option dans un monde est celle de la **meilleure** fin
+//!    de tour qui commence par elle ; on fait la moyenne sur les mondes et on
+//!    joue l'option de plus grande moyenne.
+//!
+//! Le plan est refait à chaque décision du tour (la position a pu changer :
+//! défense adverse, carte piochée).
+//!
+//! Budget : au plus `budget` noeuds (choix essayés) par monde, partagés
+//! entre les options de la racine. Quand le budget d'une option est épuisé,
+//! le reste du tour est joué par B1 depuis chaque noeud non exploré (une
+//! ligne au lieu de toutes) : chaque option reçoit donc une valeur.
+//!
+//! Limite connue : dans chaque monde, la recherche « voit » la main adverse
+//! imaginée (fusion des stratégies, défaut classique des mondes imaginés).
+//! La moyenne sur plusieurs mondes l'atténue.
+
+use crate::b3::{Evaluation, Modele};
+use crate::determinisation::determiniser;
+use crate::tour_exact::cle;
+use crate::{Agent, HeuristicAgent, IsmctsAgent};
+use fab_engine::{Decision, DecisionKind, GameState, Outcome, PlayerId, Rng};
+use std::collections::HashSet;
+
+/// Réglages du planificateur.
+#[derive(Clone, Copy, Debug)]
+pub struct ReglagesPlan {
+    /// Mondes imaginés par décision.
+    pub mondes: u32,
+    /// Noeuds au plus par monde (partagés entre les options de la racine).
+    pub budget: u64,
+}
+
+impl Default for ReglagesPlan {
+    fn default() -> Self {
+        ReglagesPlan {
+            mondes: 8,
+            budget: 4_000,
+        }
+    }
+}
+
+impl ReglagesPlan {
+    /// Lit des réglages écrits après « plan- » : `m8` (mondes), `n4000`
+    /// (noeuds par monde), dans n'importe quel ordre. Ex. : `m16n20000`.
+    pub fn depuis_nom(texte: &str) -> Option<Self> {
+        let mut r = ReglagesPlan::default();
+        let mut reste = texte;
+        while let Some(c) = reste.chars().next() {
+            reste = &reste[1..];
+            let n: String = reste.chars().take_while(|c| c.is_ascii_digit()).collect();
+            reste = &reste[n.len()..];
+            let n: u64 = n.parse().ok().filter(|&n| n > 0)?;
+            match c {
+                'm' => r.mondes = n as u32,
+                'n' => r.budget = n,
+                _ => return None,
+            }
+        }
+        Some(r)
+    }
+}
+
+/// La décision fait-elle partie du tour que le planificateur prépare ?
+/// Décisions du joueur actif pendant sa phase d'action, et la décision
+/// d'arsenal de la fin du tour (pas l'ordre du pitch, sans effet).
+pub fn decision_du_tour(g: &GameState, d: &Decision) -> bool {
+    d.player == g.turn_player
+        && g.outcome.is_none()
+        && d.kind != DecisionKind::PitchOrder
+        && (g.action_phase || d.kind == DecisionKind::Arsenal)
+}
+
+/// Le tour est-il fini (pour la recherche) ?
+fn fin_du_tour(g: &GameState, tour0: u32) -> bool {
+    match &g.pending {
+        None => true,
+        Some(d) => g.outcome.is_some() || g.turn != tour0 || d.kind == DecisionKind::PitchOrder,
+    }
+}
+
+/// Note d'une fin de tour pour `moi` : 1 si `moi` a gagné, 0 s'il a perdu,
+/// sinon l'estimation apprise, plafonnée sous 1 (un létal vaut toujours
+/// mieux).
+fn noter(g: &GameState, moi: PlayerId, eval: &Evaluation) -> f32 {
+    match g.outcome {
+        Some(Outcome::Winner(p)) => {
+            if p == moi {
+                1.0
+            } else {
+                0.0
+            }
+        }
+        Some(_) => 0.5,
+        None => {
+            let e = eval.estimer_pour_la_recherche(g);
+            let e = if moi == PlayerId::P0 { e } else { 1.0 - e };
+            e.clamp(0.0, 0.999)
+        }
+    }
+}
+
+/// La recherche dans un monde.
+struct Recherche<'a> {
+    moi: PlayerId,
+    tour0: u32,
+    b1: &'a mut HeuristicAgent,
+    eval: &'a Evaluation,
+    /// Noeuds restants pour l'option de la racine en cours.
+    reste: u64,
+    pitchs_vus: HashSet<(u64, Vec<u64>)>,
+    paiements: u64,
+    pub noeuds: u64,
+}
+
+impl Recherche<'_> {
+    /// Avance tant que ce n'est pas à `moi` de choisir entre plusieurs
+    /// options (B1 joue pour l'adversaire).
+    fn avancer(&mut self, g: &mut GameState) {
+        while !fin_du_tour(g, self.tour0) {
+            let d = g.pending.as_ref().expect("décision");
+            let i = if d.options.len() == 1 {
+                0
+            } else if d.player != self.moi {
+                let d = d.clone();
+                self.b1.choose(g, &d)
+            } else {
+                return;
+            };
+            let _ = g.apply(i);
+        }
+    }
+
+    /// Finit le tour avec B1 pour les deux joueurs et note la fin.
+    fn finir_avec_b1(&mut self, mut g: GameState) -> f32 {
+        loop {
+            self.avancer(&mut g);
+            if fin_du_tour(&g, self.tour0) {
+                return noter(&g, self.moi, self.eval);
+            }
+            let d = g.pending.clone().expect("décision");
+            let i = self.b1.choose(&g, &d);
+            let _ = g.apply(i);
+        }
+    }
+
+    /// Meilleure note atteignable depuis `g` (avant `avancer`).
+    fn explorer(&mut self, mut g: GameState, pitch: Option<(u64, Vec<u64>)>) -> Option<f32> {
+        self.avancer(&mut g);
+        let en_pitch = !fin_du_tour(&g, self.tour0)
+            && g.pending
+                .as_ref()
+                .is_some_and(|d| d.kind == DecisionKind::Pitch);
+        // Fin d'un paiement : ensemble de cartes pitchées déjà essayé ?
+        let pitch = match pitch {
+            Some((n, mut cles)) if !en_pitch => {
+                cles.sort_unstable();
+                if !self.pitchs_vus.insert((n, cles)) {
+                    return None;
+                }
+                None
+            }
+            p => p,
+        };
+        if fin_du_tour(&g, self.tour0) {
+            return Some(noter(&g, self.moi, self.eval));
+        }
+        if self.reste == 0 {
+            return Some(self.finir_avec_b1(g));
+        }
+        let d = g.pending.clone().expect("décision");
+        // B1 d'abord : si le budget s'épuise, sa ligne est au moins essayée.
+        let premier = self.b1.choose(&g, &d);
+        let mut options: Vec<(u64, usize)> = Vec::with_capacity(d.options.len());
+        let k = cle(&g, &d, d.options[premier]);
+        options.push((k, premier));
+        for (i, &c) in d.options.iter().enumerate() {
+            let k = cle(&g, &d, c);
+            if !options.iter().any(|&(x, _)| x == k) {
+                options.push((k, i));
+            }
+        }
+        let pitch = match pitch {
+            Some(p) => Some(p),
+            None if en_pitch => {
+                self.paiements += 1;
+                Some((self.paiements, Vec::new()))
+            }
+            None => None,
+        };
+        let mut meilleur: Option<f32> = None;
+        for (k, i) in options {
+            if meilleur.is_some() && self.reste == 0 {
+                break;
+            }
+            self.reste = self.reste.saturating_sub(1);
+            self.noeuds += 1;
+            let mut suite = g.clone();
+            let _ = suite.apply(i);
+            let p = pitch.clone().map(|(n, mut cles)| {
+                cles.push(k);
+                (n, cles)
+            });
+            if let Some(v) = self.explorer(suite, p) {
+                if meilleur.is_none_or(|m| v > m) {
+                    meilleur = Some(v);
+                }
+                if v >= 1.0 {
+                    break;
+                }
+            }
+        }
+        meilleur
+    }
+}
+
+/// Valeur de chaque option `cles` (clé, index) de la décision en attente
+/// dans `g` (à `moi` de choisir), dans un monde déjà imaginé `monde` :
+/// meilleure fin de tour qui commence par cette option. `None` : option
+/// absente de ce monde.
+fn valeurs_dans_un_monde(
+    monde: &GameState,
+    moi: PlayerId,
+    cles: &[(u64, usize)],
+    budget: u64,
+    b1: &mut HeuristicAgent,
+    eval: &Evaluation,
+) -> (Vec<Option<f32>>, u64) {
+    let d = monde.pending.clone().expect("décision");
+    let mut r = Recherche {
+        moi,
+        tour0: monde.turn,
+        b1,
+        eval,
+        reste: 0,
+        pitchs_vus: HashSet::new(),
+        paiements: 0,
+        noeuds: 0,
+    };
+    let part = (budget / cles.len().max(1) as u64).max(1);
+    let mut v = Vec::with_capacity(cles.len());
+    for &(k, _) in cles {
+        // L'option de même clé dans ce monde.
+        let i = d.options.iter().position(|&c| cle(monde, &d, c) == k);
+        let Some(i) = i else {
+            v.push(None);
+            continue;
+        };
+        r.reste = part;
+        r.noeuds += 1;
+        let mut suite = monde.clone();
+        let _ = suite.apply(i);
+        v.push(r.explorer(suite, None));
+    }
+    (v, r.noeuds)
+}
+
+/// B3 qui planifie son tour : le planificateur pendant son tour
+/// ([`decision_du_tour`]), la recherche de B3 pour le reste (défense,
+/// réactions pendant le tour adverse).
+pub struct PlanAgent {
+    pub reglages: ReglagesPlan,
+    b3: IsmctsAgent,
+    b1: HeuristicAgent,
+    rng: Rng,
+    modele: &'static Modele,
+    evaluation: Option<(usize, Evaluation)>,
+    /// Statistiques : décisions planifiées et noeuds explorés.
+    pub plans: u64,
+    pub noeuds: u64,
+}
+
+impl PlanAgent {
+    pub fn new(graine: u64, reglages: ReglagesPlan, b3: IsmctsAgent) -> Self {
+        let modele = b3.reglages.modele.unwrap_or_else(Modele::par_defaut);
+        PlanAgent {
+            reglages,
+            b3,
+            b1: HeuristicAgent::new(),
+            rng: Rng::new(graine ^ 0x9E37_79B9_7F4A_7C15),
+            modele,
+            evaluation: None,
+            plans: 0,
+            noeuds: 0,
+        }
+    }
+
+    /// Valeur moyenne de chaque option de `cles` (dans l'ordre), sur les
+    /// mondes imaginés.
+    pub fn valeurs(&mut self, state: &GameState, cles: &[(u64, usize)]) -> Vec<f32> {
+        let adresse = std::sync::Arc::as_ptr(&state.db) as usize;
+        if self.evaluation.as_ref().is_none_or(|(a, _)| *a != adresse) {
+            self.evaluation = Some((adresse, self.modele.indexer(&state.db)));
+        }
+        let eval = &self.evaluation.as_ref().expect("évaluation").1;
+        let moi = state.pending.as_ref().expect("décision").player;
+        let mut somme = vec![0.0f32; cles.len()];
+        let mut n = vec![0u32; cles.len()];
+        for _ in 0..self.reglages.mondes.max(1) {
+            let monde = determiniser(state, moi, &mut self.rng);
+            let (v, noeuds) =
+                valeurs_dans_un_monde(&monde, moi, cles, self.reglages.budget, &mut self.b1, eval);
+            self.noeuds += noeuds;
+            for (k, x) in v.into_iter().enumerate() {
+                if let Some(x) = x {
+                    somme[k] += x;
+                    n[k] += 1;
+                }
+            }
+        }
+        self.plans += 1;
+        somme
+            .iter()
+            .zip(&n)
+            .map(|(&s, &n)| if n == 0 { -1.0 } else { s / n as f32 })
+            .collect()
+    }
+}
+
+/// Les options de `d`, une par clé (clé exacte du solveur : rien n'est
+/// écarté).
+pub fn options_du_plan(g: &GameState, d: &Decision) -> Vec<(u64, usize)> {
+    let mut v: Vec<(u64, usize)> = Vec::new();
+    for (i, &c) in d.options.iter().enumerate() {
+        let k = cle(g, d, c);
+        if !v.iter().any(|&(x, _)| x == k) {
+            v.push((k, i));
+        }
+    }
+    v
+}
+
+impl Agent for PlanAgent {
+    fn name(&self) -> &str {
+        "B3-plan-du-tour"
+    }
+
+    fn choose(&mut self, state: &GameState, decision: &Decision) -> usize {
+        if decision.options.len() <= 1 {
+            return 0;
+        }
+        if !decision_du_tour(state, decision) {
+            return self.b3.choose(state, decision);
+        }
+        let cles = options_du_plan(state, decision);
+        if cles.len() == 1 {
+            return cles[0].1;
+        }
+        let v = self.valeurs(state, &cles);
+        let mut meilleur = 0;
+        for k in 1..cles.len() {
+            if v[k] > v[meilleur] {
+                meilleur = k;
+            }
+        }
+        cles[meilleur].1
+    }
+}
