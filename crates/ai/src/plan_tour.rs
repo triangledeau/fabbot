@@ -51,6 +51,13 @@ pub struct ReglagesPlan {
     pub mondes: u32,
     /// Noeuds au plus par monde (partagés entre les options de la racine).
     pub budget: u64,
+    /// `true` : le plan choisit toujours (plan « complet ») ; `false` : le
+    /// plan ne choisit que s'il trouve un **létal** dans au moins `seuil` des
+    /// mondes, sinon B3 choisit (réglage par défaut, voir `docs/bots.md`).
+    pub complet: bool,
+    /// Part des mondes où une option doit tuer pour que le plan la joue
+    /// (mode létal).
+    pub seuil: f32,
 }
 
 impl Default for ReglagesPlan {
@@ -58,24 +65,32 @@ impl Default for ReglagesPlan {
         ReglagesPlan {
             mondes: 8,
             budget: 4_000,
+            complet: false,
+            seuil: 0.5,
         }
     }
 }
 
 impl ReglagesPlan {
     /// Lit des réglages écrits après « plan- » : `m8` (mondes), `n4000`
-    /// (noeuds par monde), dans n'importe quel ordre. Ex. : `m16n20000`.
+    /// (noeuds par monde), `s50` (seuil du létal, en %), `c` (plan complet),
+    /// dans n'importe quel ordre. Ex. : `m16n20000`, `c`.
     pub fn depuis_nom(texte: &str) -> Option<Self> {
         let mut r = ReglagesPlan::default();
         let mut reste = texte;
         while let Some(c) = reste.chars().next() {
             reste = &reste[1..];
+            if c == 'c' {
+                r.complet = true;
+                continue;
+            }
             let n: String = reste.chars().take_while(|c| c.is_ascii_digit()).collect();
             reste = &reste[n.len()..];
             let n: u64 = n.parse().ok().filter(|&n| n > 0)?;
             match c {
                 'm' => r.mondes = n as u32,
                 'n' => r.budget = n,
+                's' if n <= 100 => r.seuil = n as f32 / 100.0,
                 _ => return None,
             }
         }
@@ -307,9 +322,9 @@ impl PlanAgent {
         }
     }
 
-    /// Valeur moyenne de chaque option de `cles` (dans l'ordre), sur les
-    /// mondes imaginés.
-    pub fn valeurs(&mut self, state: &GameState, cles: &[(u64, usize)]) -> Vec<f32> {
+    /// Pour chaque option de `cles` (dans l'ordre), sur les mondes
+    /// imaginés : valeur moyenne et part des mondes où elle mène à un létal.
+    pub fn valeurs(&mut self, state: &GameState, cles: &[(u64, usize)]) -> Vec<(f32, f32)> {
         let adresse = std::sync::Arc::as_ptr(&state.db) as usize;
         if self.evaluation.as_ref().is_none_or(|(a, _)| *a != adresse) {
             self.evaluation = Some((adresse, self.modele.indexer(&state.db)));
@@ -318,6 +333,7 @@ impl PlanAgent {
         let moi = state.pending.as_ref().expect("décision").player;
         let mut somme = vec![0.0f32; cles.len()];
         let mut n = vec![0u32; cles.len()];
+        let mut letaux = vec![0u32; cles.len()];
         for _ in 0..self.reglages.mondes.max(1) {
             let monde = determiniser(state, moi, &mut self.rng);
             let (v, noeuds) =
@@ -327,14 +343,20 @@ impl PlanAgent {
                 if let Some(x) = x {
                     somme[k] += x;
                     n[k] += 1;
+                    letaux[k] += (x >= 1.0) as u32;
                 }
             }
         }
         self.plans += 1;
-        somme
-            .iter()
-            .zip(&n)
-            .map(|(&s, &n)| if n == 0 { -1.0 } else { s / n as f32 })
+        (0..cles.len())
+            .map(|k| {
+                if n[k] == 0 {
+                    (-1.0, 0.0)
+                } else {
+                    let n = n[k] as f32;
+                    (somme[k] / n, letaux[k] as f32 / n)
+                }
+            })
             .collect()
     }
 }
@@ -369,12 +391,25 @@ impl Agent for PlanAgent {
             return cles[0].1;
         }
         let v = self.valeurs(state, &cles);
+        // Le meilleur : le plus souvent létal, puis la meilleure moyenne.
         let mut meilleur = 0;
         for k in 1..cles.len() {
-            if v[k] > v[meilleur] {
+            if (v[k].1, v[k].0) > (v[meilleur].1, v[meilleur].0) {
                 meilleur = k;
             }
         }
-        cles[meilleur].1
+        if self.reglages.complet {
+            // Plan complet : la meilleure moyenne (le létal y vaut 1).
+            for k in 0..cles.len() {
+                if v[k].0 > v[meilleur].0 {
+                    meilleur = k;
+                }
+            }
+            return cles[meilleur].1;
+        }
+        if v[meilleur].1 >= self.reglages.seuil {
+            return cles[meilleur].1;
+        }
+        self.b3.choose(state, decision)
     }
 }
