@@ -46,9 +46,10 @@
 
 use crate::b3::{Evaluation, Modele};
 use crate::determinisation::determiniser;
+use crate::impasse::{Impasse, NULLE};
 use crate::tour_exact::cle;
 use crate::{Agent, HeuristicAgent, IsmctsAgent};
-use fab_engine::{Decision, DecisionKind, GameState, Outcome, PlayerId, Rng};
+use fab_engine::{Choice, Decision, DecisionKind, GameState, Outcome, PlayerId, Rng};
 use std::collections::HashSet;
 
 /// Réglages du planificateur.
@@ -375,6 +376,7 @@ pub struct PlanAgent {
     /// Statistiques : décisions planifiées et noeuds explorés.
     pub plans: u64,
     pub noeuds: u64,
+    impasse: Impasse,
 }
 
 impl PlanAgent {
@@ -389,6 +391,7 @@ impl PlanAgent {
             evaluation: None,
             plans: 0,
             noeuds: 0,
+            impasse: Impasse::default(),
         }
     }
 
@@ -467,7 +470,36 @@ impl Agent for PlanAgent {
         if cles.len() == 1 {
             return cles[0].1;
         }
-        let v = self.valeurs(state, &cles);
+        let debut_de_tour = self.impasse.debut_de_tour(state, decision);
+        let i = self.planifier(state, decision, &cles, debut_de_tour);
+        if let Some(p) = debut_de_tour {
+            self.impasse
+                .noter(state, p, decision.options[i] == Choice::Pass);
+        }
+        i
+    }
+}
+
+impl PlanAgent {
+    /// Le choix d'une décision du tour ; `debut_de_tour` : la position, si
+    /// c'est le début de la phase d'action (voir [`crate::impasse`]).
+    fn planifier(
+        &mut self,
+        state: &GameState,
+        decision: &Decision,
+        cles: &[(u64, usize)],
+        debut_de_tour: Option<u64>,
+    ) -> usize {
+        let mut v = self.valeurs(state, cles);
+        // Passer dans une position déjà passée des deux côtés mène à
+        // l'impasse : il vaut une nulle.
+        if debut_de_tour.is_some_and(|p| self.impasse.repetee(state, p)) {
+            for (k, &(_, i)) in cles.iter().enumerate() {
+                if decision.options[i] == Choice::Pass {
+                    v[k] = (NULLE, 0.0);
+                }
+            }
+        }
         // Le meilleur : le plus souvent létal, puis la meilleure moyenne.
         let mut meilleur = 0;
         for k in 1..cles.len() {

@@ -18,6 +18,7 @@ pub mod b2;
 pub mod b3;
 pub mod determinisation;
 pub mod elo;
+pub mod impasse;
 pub mod plan_tour;
 pub mod reflechi;
 pub mod side;

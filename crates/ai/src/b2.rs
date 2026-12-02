@@ -44,6 +44,7 @@
 
 use crate::b3::{Evaluation, Modele};
 use crate::determinisation::determiniser;
+use crate::impasse::{Impasse, NULLE};
 use crate::{Agent, HeuristicAgent, RandomAgent};
 use fab_engine::{
     Choice, Decision, GameState, ObjectId, Outcome, PlayerId, PreventRef, Rng, Target, Zone,
@@ -212,6 +213,10 @@ pub struct IsmctsAgent {
     pub iterations_faites: u64,
     /// Statistiques : décisions où une recherche a eu lieu.
     pub recherches: u64,
+    /// Option de la racine que la recherche n'essaie pas (sa clé, voir
+    /// [`cle`]) : « passer » quand il mène à l'impasse ([`crate::impasse`]).
+    pub racine_exclue: Option<u64>,
+    impasse: Impasse,
 }
 
 impl IsmctsAgent {
@@ -228,6 +233,8 @@ impl IsmctsAgent {
             evaluation: None,
             iterations_faites: 0,
             recherches: 0,
+            racine_exclue: None,
+            impasse: Impasse::default(),
         }
     }
 
@@ -253,6 +260,9 @@ impl IsmctsAgent {
             let mut meilleur: Option<(f32, u32, usize)> = None;
             let c = self.reglages.exploration;
             for &(k, i) in cles.iter() {
+                if noeud == 0 && self.racine_exclue == Some(k) {
+                    continue;
+                }
                 let enfant = self.arbre[noeud as usize]
                     .enfants
                     .iter()
@@ -372,6 +382,46 @@ impl Agent for IsmctsAgent {
         if cles.len() == 1 {
             return cles[0].1;
         }
+        let debut_de_tour = self.impasse.debut_de_tour(state, decision);
+        let passer = cles
+            .iter()
+            .find(|&&(_, i)| decision.options[i] == Choice::Pass)
+            .copied();
+        let impasse = debut_de_tour.is_some_and(|p| self.impasse.repetee(state, p));
+        if impasse {
+            self.racine_exclue = passer.map(|(k, _)| k);
+        }
+        let i = self.chercher(state, decision, &cles);
+        self.racine_exclue = None;
+        let i = match passer {
+            // Passer vaut une nulle : il ne reste que si toutes les autres
+            // options valent moins.
+            Some((_, p)) if impasse => {
+                let stats = self.racine(&cles);
+                let moyenne = cles
+                    .iter()
+                    .zip(&stats)
+                    .find(|(&(_, j), _)| j == i)
+                    .map(|(_, s)| s.gains / s.visites.max(1) as f32);
+                if moyenne.is_some_and(|m| m >= NULLE) {
+                    i
+                } else {
+                    p
+                }
+            }
+            _ => i,
+        };
+        if let Some(p) = debut_de_tour {
+            self.impasse
+                .noter(state, p, decision.options[i] == Choice::Pass);
+        }
+        i
+    }
+}
+
+impl IsmctsAgent {
+    /// La recherche elle-même : l'option la plus visitée à la racine.
+    fn chercher(&mut self, state: &GameState, decision: &Decision, cles: &[(u64, usize)]) -> usize {
         self.preparer(state);
         let debut = Instant::now();
         let moi = decision.player;
@@ -385,7 +435,7 @@ impl Agent for IsmctsAgent {
             }
             self.iteration(state, moi, &mut tampon);
         }
-        match meilleure_option(&self.racine(&cles), &cles) {
+        match meilleure_option(&self.racine(cles), cles) {
             Some(i) => i,
             None => self.b1.choose(state, decision),
         }
