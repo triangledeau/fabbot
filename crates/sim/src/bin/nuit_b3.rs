@@ -99,7 +99,10 @@ fn date(jours: i64) -> String {
 
 /// Le dossier du dépôt (deux niveaux au-dessus de `crates/sim`).
 fn racine() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+    let sim = Path::new(env!("CARGO_MANIFEST_DIR"));
+    sim.parent()
+        .and_then(Path::parent)
+        .map_or_else(|| sim.join("../.."), Path::to_path_buf)
 }
 
 /// Lance `fab-sim` (le programme voisin de celui-ci) et renvoie sa sortie,

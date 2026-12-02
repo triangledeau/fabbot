@@ -120,7 +120,9 @@ $reglagesBoutons = @(
     @("SBUTTONACTION", 0, 0)    # bouton de veille : ne rien faire
 )
 function Lire-ReglageSecteur([string]$groupe, [string]$alias) {
-    $txt = (& powercfg.exe /query SCHEME_CURRENT $groupe $alias 2>$null | Out-String)
+    # /qh et non /query : sur la Surface, capot et boutons sont des réglages
+    # « masqués », que /query n'affiche pas (essai du 02/12).
+    $txt = (& powercfg.exe /qh SCHEME_CURRENT $groupe $alias 2>$null | Out-String)
     if ($LASTEXITCODE -ne 0) { return $null }
     # Première valeur « 0x... » = réglage sur secteur, la seconde = sur batterie.
     $m = [regex]::Match($txt, '0x([0-9a-fA-F]{8})')
@@ -200,7 +202,8 @@ function Veilles-Depuis([datetime]$depuis) {
             Id = 42, 107, 506, 507; StartTime = $depuis
         }
     } catch {
-        if ($_.FullyQualifiedErrorId -like "NoMatchingEventsFound*") { return @() }
+        # « , » : sinon PowerShell transforme un tableau vide renvoyé en $null.
+        if ($_.FullyQualifiedErrorId -like "NoMatchingEventsFound*") { return ,@() }
         return $null
     }
     $lignes = @()
@@ -208,7 +211,7 @@ function Veilles-Depuis([datetime]$depuis) {
         $quoi = switch ($e.Id) { 42 { "mise en veille" } 506 { "mise en veille (veille moderne)" } 107 { "réveil" } 507 { "réveil (veille moderne)" } }
         $lignes += ($e.TimeCreated.ToString("dd/MM HH:mm") + " : " + $quoi)
     }
-    return $lignes
+    return ,$lignes
 }
 
 # --- Heure limite -----------------------------------------------------------
