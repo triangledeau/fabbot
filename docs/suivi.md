@@ -312,6 +312,17 @@ passée des deux côtés si agir vaut mieux qu'une nulle. Dorinthea–Florian
 (B3, 200 parties) : 15 nulles → 0. Détail : `docs/bots.md`, « Impasse » ;
 journal `docs/journal/2026-12-02-impasse-dorinthea-florian.md`.
 
+**Défense de B3 par ensembles (2026-12-02)** : B3 choisit tout son bloc
+d'un coup au lieu d'une carte à la fois (`fab_ai::defense`). **+29 Elo
+contre l'ancien B3** (54,2 % sur 1 600 parties, intervalle +12 à +46) ;
+regret en défense, bloc par bloc : 1,13 → 0,80 point par bloc (nouvelle
+épreuve `epreuve-b --blocs`). Détail : `docs/bots.md`, « Défense par
+ensembles » ; journal `docs/journal/2026-12-02-defense-par-ensembles.md`.
+Confirmation de nuit : `regret-blocs`, `defense-contre-ancienne`. Suite
+possible : faire de même pour les réactions de défense et le pitch du tour
+adverse, et défendre en pensant aux cartes à garder pour le tour suivant
+(arsenal).
+
 Niveau réfléchi fait le 2026-11-27 (chantier 4, `fab_ai::reflechi`, journal
 `docs/journal/2026-11-27-niveau-reflechi.md`) : reste à mesurer sa force selon
 le temps de réflexion (épreuves A/B, position par position).

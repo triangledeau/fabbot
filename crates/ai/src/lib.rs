@@ -16,6 +16,7 @@ use fab_engine::{Decision, GameState, Rng};
 pub mod b1;
 pub mod b2;
 pub mod b3;
+pub mod defense;
 pub mod determinisation;
 pub mod elo;
 pub mod impasse;
@@ -77,9 +78,7 @@ pub fn creer_agent(nom: &str, graine: u64) -> Option<Box<dyn Agent + Send>> {
             if let Some(r) = nom.strip_prefix("b2-") {
                 b2::ReglagesB2::depuis_nom(r)?
             } else {
-                let mut r = b2::ReglagesB2::depuis_nom(nom.strip_prefix("b3-")?)?;
-                r.modele = Some(b3::Modele::par_defaut());
-                r
+                b2::ReglagesB2::b3_depuis_nom(nom.strip_prefix("b3-")?)?
             }
         }
     };

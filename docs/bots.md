@@ -326,7 +326,7 @@ ci-dessous (les chiffres du plan ci-dessus sont contre l'ancien B3).
 
 Pistes : plus de mondes ou de choix par monde (niveau réfléchi) ; utiliser
 le plan dans les parties simulées de B3 (trop lent aujourd'hui) ; planifier
-aussi la défense.
+aussi la défense (fait pour le bloc : « Défense par ensembles » ci-dessous).
 
 ### Victoire rapide dans la recherche de B2/B3 (2026-12-02)
 
@@ -393,6 +393,42 @@ vers le tour 40, sans changer les victoires. B3 contre B3 sur les 100
 paires (4 parties par paire, 400 parties) : 7 parties à la limite de tours
 avant (dont 4 miroirs Florian), 0 après (4 nulles par blocage, toutes en
 miroir Florian).
+
+### Défense par ensembles de B3 (2026-12-02)
+
+Le moteur demande les défenseurs une carte à la fois (« défendre avec X »,
+puis « passer »). B3 cherchait une décision à la fois et, dans ses parties
+simulées, c'est B1 qui finissait la déclaration : « défendre avec X »
+valait donc « X, puis ce que B1 ajouterait ». Depuis le 2026-12-02, B3
+choisit **tout son bloc d'un coup** (`fab_ai::defense`) :
+
+1. il énumère les blocs possibles (exemplaires identiques comptés une fois,
+   équipements sans défense écartés, règles comme Dominate respectées) ;
+2. il écarte les blocs qui contiennent une carte inutile : défense 0, ou
+   carte qu'on peut retirer en gardant au moins la puissance de l'attaque
+   + 1 (marge pour une réaction adverse) ;
+3. il note chaque bloc comme ses autres options (monde imaginé, partie
+   finie par B1, arrêtée après 4 tours et estimée), **tous les blocs dans
+   les mêmes mondes** (comparaison appariée), par élimination successive :
+   à chaque manche, la moitié la moins bonne est écartée ;
+4. il déclare le bloc retenu carte après carte, puis passe.
+
+Budget : 600 parties simulées par bloc (deux fois les itérations d'une
+décision ordinaire ; un bloc de deux cartes en coûtait 900 avant). Option
+`d` du nom : `b3-300d0` = ancien B3 (une carte à la fois), `b3-300d1200`,
+`m2` pour la marge. B2 ne change pas. Le bot `plan` en profite (sa défense
+est celle de B3) ; le niveau réfléchi garde l'ancienne défense.
+
+| Mesure (4 threads, graine 1) | Ancien B3 (`b3-300d0`) | Nouveau B3 |
+|---|---|---|
+| Face-à-face, 1 600 parties (100 paires × 16) | | **54,2 %** (+29 Elo, +12 à +46), 0 erreur |
+| Épreuve B par blocs : regret moyen par bloc (855 positions) | 1,13 point | **0,80 point** |
+| Épreuve B par blocs : écart net | 9,6 % | 7,4 % |
+| Hala (le plus de regret) | 2,27 | 1,67 |
+
+Gain apparié de regret, position par position (823 positions communes) :
+**0,33 ± 0,11 point par bloc**. Épreuve : `epreuve-b --blocs` (voir
+`docs/epreuves.md`).
 
 ## La phase de side (étape 6)
 
