@@ -18,6 +18,7 @@ pub mod b2;
 pub mod b3;
 pub mod determinisation;
 pub mod elo;
+pub mod plan_tour;
 pub mod reflechi;
 pub mod side;
 pub mod tour_exact;
@@ -51,6 +52,20 @@ pub fn creer_agent(nom: &str, graine: u64) -> Option<Box<dyn Agent + Send>> {
             return None;
         }
         return Some(Box::new(reflechi::ReflechiAgent::new(graine, r)));
+    }
+    // B3 qui planifie son tour : `plan`, ou `plan-m16n20000` (mondes, noeuds).
+    if let Some(r) = nom.strip_prefix("plan") {
+        let r = match r.strip_prefix('-') {
+            Some(t) => plan_tour::ReglagesPlan::depuis_nom(t)?,
+            None if r.is_empty() => plan_tour::ReglagesPlan::default(),
+            None => return None,
+        };
+        let mut b3 = b2::ReglagesB2::b3();
+        if let Some(f) = fichier {
+            b3.modele = Some(b3::Modele::depuis_fichier(f).ok()?);
+        }
+        let b3 = IsmctsAgent::avec(graine, b3);
+        return Some(Box::new(plan_tour::PlanAgent::new(graine, r, b3)));
     }
     let mut reglages = match nom.as_str() {
         "b0" => return Some(Box::new(RandomAgent::new(graine))),

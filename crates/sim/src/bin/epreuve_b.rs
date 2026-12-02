@@ -4,7 +4,7 @@
 //! Usage :
 //!     cargo run --release -p fab-sim --bin epreuve-b -- [--parties 81]
 //!         [--une-sur 10] [--mondes 400] [--simulation b1] [--tours 0]
-//!         [--bot b3] [--decks ira,hala,...] [--seed 1] [--threads N]
+//!         [--bot b3] [--teste plan] [--decks ira,hala,...] [--seed 1] [--threads N]
 //!         [--details fichier.tsv]
 //!
 //! 1. **Banque de positions** : `--parties` parties `--bot` contre `--bot`
@@ -323,7 +323,10 @@ fn main() {
         simulation: o.texte("--simulation").unwrap_or("b1").to_lowercase(),
         tours: o.nombre("--tours", 0) as u32,
     };
-    for b in [&bot, &reference.simulation] {
+    // Bot testé sur la banque (par défaut, celui qui joue les parties) :
+    // `--teste plan` note les choix d'un autre bot sur les mêmes positions.
+    let teste = o.texte("--teste").unwrap_or(&bot).to_lowercase();
+    for b in [&bot, &teste, &reference.simulation] {
         if !bot_connu(b) {
             eprintln!("bot inconnu « {b} »");
             std::process::exit(2);
@@ -353,8 +356,8 @@ fn main() {
     let tous: Mutex<Vec<Mesure>> = Mutex::new(Vec::new());
     std::thread::scope(|s| {
         for _ in 0..threads {
-            let (db, table, decks, bot, reference, eval) =
-                (&db, &table, &decks, &bot, &reference, &eval);
+            let (db, table, decks, bot, teste, reference, eval) =
+                (&db, &table, &decks, &bot, &teste, &reference, &eval);
             let (suivant, erreurs, fini, tous) = (&suivant, &erreurs, &fini, &tous);
             s.spawn(move || loop {
                 let k = suivant.fetch_add(1, Ordering::Relaxed);
@@ -364,7 +367,7 @@ fn main() {
                 let paire = k % (n * n);
                 let (i, j) = ((paire / n) as usize, (paire % n) as usize);
                 let graine = seed0.wrapping_mul(1_000_003).wrapping_add(k);
-                let positions = match banque(
+                let mut positions = match banque(
                     db,
                     table,
                     [&decks[i].pool, &decks[j].pool],
@@ -379,6 +382,14 @@ fn main() {
                         continue;
                     }
                 };
+                if *teste != *bot {
+                    for p in &mut positions {
+                        let d = p.g.pending.clone().expect("décision");
+                        let graine_bot = graine ^ ((p.numero as u64) << 24) ^ 0x7E57;
+                        let mut a = creer_agent(teste, graine_bot).expect("bot");
+                        p.choix = a.choose(&p.g, &d);
+                    }
+                }
                 let mut v = Vec::new();
                 for p in &positions {
                     let d = p.g.pending.as_ref().expect("décision");

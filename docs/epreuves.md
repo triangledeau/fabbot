@@ -82,7 +82,8 @@ tour) :
 | Option | Défaut | Rôle |
 |---|---|---|
 | `--parties N` | 81 | parties jouées (81 = chaque paire de decks une fois) |
-| `--bot nom` | `b3` | le bot testé (aussi celui des parties) |
+| `--bot nom` | `b3` | le bot des parties (et le bot testé, sauf `--teste`) |
+| `--teste nom` | `--bot` | un autre bot testé sur les **mêmes** puzzles (ex. `plan`) |
 | `--defense liste` | `passive,b1` | défenses, séparées par des virgules |
 | `--budget N` | 200000 | noeuds au plus par puzzle |
 | `--decks liste` | les 9 de `data/decks/` | decks utilisés |
@@ -162,7 +163,8 @@ Deux tables (par type de décision, par deck du joueur qui décide) :
 | `--mondes N` | 400 | mondes imaginés par position (la moitié sert au choix, l'autre à la mesure) |
 | `--simulation nom` | `b1` | bot qui finit les parties de la référence |
 | `--tours N` | 0 | 0 : jusqu'à la fin ; N : N tours puis évaluation de B3 |
-| `--bot nom` | `b3` | bot testé |
+| `--bot nom` | `b3` | bot des parties (et bot testé, sauf `--teste`) |
+| `--teste nom` | `--bot` | un autre bot testé sur les **mêmes** positions (ex. `plan`) |
 | `--decks`, `--seed`, `--threads`, `--details` | | comme l'épreuve A |
 
 ### Première mesure (2026-11-27)

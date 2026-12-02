@@ -276,6 +276,56 @@ apprendre directement ce que la recherche doit choisir (comme AlphaZero),
 ou garder les poids pendant tout le tour au lieu d'évaluer seulement au
 début des tours.
 
+### Plan du tour entier (`plan`, chantier 2, 2026-12-02)
+
+Bot `plan` (`fab_ai::plan_tour`) : B3, plus un **planificateur** pour
+toutes ses décisions pendant son propre tour (phase d'action et choix de
+l'arsenal). B3 garde la défense et les réactions pendant le tour adverse.
+
+Pour chaque décision du tour, le planificateur imagine 24 mondes (comme
+B3), et dans chacun **énumère les façons de finir le tour** à partir de
+chaque option (même recherche que le solveur des puzzles, au plus 2 000
+choix essayés par monde ; au-delà, B1 finit le tour depuis les branches
+restantes). L'adversaire imaginé joue avec B1. La meilleure fin de tour de
+chaque option (létal = 1, sinon l'évaluation apprise de B3) est ensuite
+**prolongée** : B1 joue 4 tours de plus pour les deux joueurs, puis la
+position est estimée (comme une partie simulée de B3). L'option de
+meilleure moyenne est jouée. Le plan est refait à chaque décision.
+
+Réglages (`plan-…`) : `m24` mondes, `n2000` choix par monde, `t4` tours
+de prolongation (`t0` : pas de prolongation), `l` : le plan ne décide que
+s'il trouve un létal dans au moins `s50` % des mondes, sinon B3 décide.
+
+| Réglage | Contre B3 | Parties |
+|---|---|---|
+| `plan-t0m8n4000` (fin de tour estimée tout de suite) | 45,6 % (−30 Elo, −48 à −14) | 1 600 |
+| `plan-lt0m8n4000` (létal seulement) | 49,6 % (−3 Elo, −20 à +14) | 1 600 |
+| `plan` (= `plan-t4m24n2000`), graine 1 | 53,0 % (+21 Elo, −3 à +45) | 800 |
+| `plan`, graine 2 | **54,0 % (+28 Elo, +11 à +45)** | 1 600 |
+
+Lecture : chercher le meilleur enchaînement du tour ne suffit pas, il faut
+aussi voir la suite (la menace du tour adverse, les cartes gardées pour
+bloquer). Avec la prolongation, le gain est net (≈ +26 Elo sur 2 400
+parties). Vitesse : du même ordre que B3 (≈ 3 100 s pour 1 600 parties sur
+4 threads, contre ≈ 2 400 s pour le plan sans prolongation).
+
+Épreuve A (100 parties B3 contre B3, mêmes puzzles, `epreuve-a --teste plan`) :
+
+| | B3 | plan |
+|---|---|---|
+| létaux trouvés, défense passive | 72,4 % (362 / 500) | **90,2 %** (451 / 500) |
+| létaux trouvés, défense B1 | 47,2 % (103 / 218) | **95,9 %** (209 / 218) |
+| résolus au mieux, passive / B1 | 62,4 % / 60,0 % | 66,6 % / 66,5 % |
+
+Le létal raté avec Hala (B3 active Hala au lieu d'attaquer avec Zenith
+Blade, adversaire à 3 PV) venait d'une **égalité** : B3 notait toutes les
+options à 100 % (il se croyait gagnant de toute façon) et gardait la
+première. Le plan le trouve (test `crates/cards/tests/plan_tour.rs`).
+
+Pistes : plus de mondes ou de choix par monde (niveau réfléchi) ; utiliser
+le plan dans les parties simulées de B3 (trop lent aujourd'hui) ; planifier
+aussi la défense.
+
 ## La phase de side (étape 6)
 
 Avant chaque partie, chaque joueur choisit son équipement et les 40 cartes

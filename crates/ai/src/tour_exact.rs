@@ -343,7 +343,7 @@ fn cle_objet(g: &GameState, id: ObjectId) -> u64 {
 
 /// Clé d'une option : deux options de même clé mènent à des positions
 /// équivalentes.
-fn cle(g: &GameState, d: &Decision, c: Choice) -> u64 {
+pub(crate) fn cle(g: &GameState, d: &Decision, c: Choice) -> u64 {
     let (tag, extra, contenu): (u64, u64, u64) = match c {
         Choice::Pass => (0, 0, 0),
         Choice::Yes => (1, 0, 0),
