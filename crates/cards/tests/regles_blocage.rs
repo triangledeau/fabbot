@@ -110,3 +110,34 @@ fn cr_4_5_4_une_partie_qui_avance_ne_finit_pas_en_blocage() {
     }
     assert!(!t.g.is_over());
 }
+
+#[test]
+fn cr_4_5_4e_impasse_une_carte_pitchee_puis_repiochee_ne_fait_pas_avancer() {
+    // Miroir Florian relevé entre deux B3 : un tour sur deux, un joueur
+    // pitche une carte (Scepter of Pain, entièrement prévenu), elle revient
+    // sous son deck puis dans sa main. Les vies ne bougent pas.
+    let mut t = partie_vraie(
+        ["Dorinthea", "Florian"],
+        &[("Sift", B), ("Felling Swing", B), ("On the Horizon", R)],
+        RIEN,
+        &[("Reduce to Runechant", R), ("Sigil of Silphidae", B)],
+        RIEN,
+        &["Decimator Great Axe"],
+        &["Nebula Blade"],
+    );
+    for _ in 0..40 {
+        if t.g.is_over() {
+            break;
+        }
+        if t.g.turn % 4 == 2 {
+            // Comme un pitch pendant le tour adverse (Arcane Barrier) : une carte
+            // de la main passe sous le deck, repiochée à la fin du tour suivant.
+            let o = t.g.player_mut(P0).hand.pop().unwrap();
+            t.g.obj_mut(o).zone = Zone::Deck;
+            t.g.player_mut(P0).deck.insert(0, o);
+        }
+        t.finir_le_tour();
+    }
+    assert_eq!(t.g.end_reason, Some(EndReason::Stalemate));
+    assert!(t.g.turn < 14, "tour {}", t.g.turn);
+}

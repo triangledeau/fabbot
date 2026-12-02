@@ -496,7 +496,7 @@ pub enum ApplyError {
 }
 
 /// Taille de `GameState::stale_sig`.
-pub const STALE_SIG: usize = 13;
+pub const STALE_SIG: usize = 9;
 
 /// L'état complet d'une partie. Il doit rester **peu coûteux à copier**,
 /// car l'annulation et la recherche du bot en font beaucoup. La base de cartes

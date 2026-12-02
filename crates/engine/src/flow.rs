@@ -1384,14 +1384,18 @@ impl GameState {
 
     /// CR 4.5.4d-e, cas étendu (heuristique du simulateur) : rien n'a
     /// bougé pendant 6 tours de suite : ni les totaux de vie, ni le nombre
-    /// de cartes dans les decks, en main, en arsenal, au cimetière, en
-    /// bannissement, ni le nombre de permanents. Soit plus personne ne peut
-    /// faire avancer la partie (blocage, CR 4.5.4d : par exemple decks vides
-    /// et une carte injouable en main, comme Lay Low quand personne
-    /// n'attaque), soit personne ne le veut (impasse, CR 4.5.4e : les deux
-    /// joueurs passent leur tour, main pleine). Appelé une fois à la fin de
-    /// chaque tour, après la pioche : les cartes pitchées sont alors
-    /// revenues sous le deck ou en main.
+    /// de cartes au cimetière et en bannissement, ni le nombre de
+    /// permanents, ni le nombre de cartes de chaque joueur entre son deck,
+    /// sa main et son arsenal. Soit plus personne ne peut faire avancer la
+    /// partie (blocage, CR 4.5.4d : par exemple decks vides et une carte
+    /// injouable en main, comme Lay Low quand personne n'attaque), soit
+    /// personne ne le veut (impasse, CR 4.5.4e : les deux joueurs passent
+    /// leur tour main pleine). Piocher, ou pitcher une carte qui revient
+    /// sous le deck puis en main, ne compte pas comme avancer (relevé dans
+    /// un miroir Florian : Scepter of Pain un tour sur deux, entièrement
+    /// prévenu par Arcane Barrier, puis la carte pitchée est repiochée).
+    /// Appelé une fois à la fin de chaque tour : les cartes pitchées sont
+    /// alors revenues sous le deck.
     fn no_progress(&mut self) -> bool {
         let sig = self.progress_signature();
         if sig != self.stale_sig {
@@ -1407,15 +1411,13 @@ impl GameState {
     fn progress_signature(&self) -> [i32; STALE_SIG] {
         let mut sig = [0; STALE_SIG];
         for (i, ps) in self.players.iter().enumerate() {
-            let s = &mut sig[i * 6..i * 6 + 6];
+            let s = &mut sig[i * 4..i * 4 + 4];
             s[0] = ps.life;
-            s[1] = ps.deck.len() as i32;
-            s[2] = ps.hand.len() as i32;
-            s[3] = ps.arsenal.is_some() as i32;
-            s[4] = ps.graveyard.len() as i32;
-            s[5] = ps.banished.len() as i32;
+            s[1] = (ps.deck.len() + ps.hand.len() + ps.arsenal.is_some() as usize) as i32;
+            s[2] = ps.graveyard.len() as i32;
+            s[3] = ps.banished.len() as i32;
         }
-        sig[12] = self.permanents.len() as i32;
+        sig[8] = self.permanents.len() as i32;
         sig
     }
 
