@@ -118,14 +118,36 @@ impl Default for ReglagesB2 {
     }
 }
 
+/// Défense par ensembles de B3 : parties simulées par bloc (mesuré le
+/// 2026-12-02 : +29 Elo contre B3 qui défend une carte à la fois, voir
+/// `docs/bots.md`).
+pub const DEFENSE_B3: u32 = 600;
+
 impl ReglagesB2 {
     /// Réglages de B3 : ceux de B2, avec l'estimation apprise
     /// (`data/b3/evaluation.txt`).
     pub fn b3() -> Self {
         ReglagesB2 {
             modele: Some(Modele::par_defaut()),
+            defense_ensembles: DEFENSE_B3,
             ..ReglagesB2::default()
         }
+    }
+
+    /// Comme [`ReglagesB2::depuis_nom`], pour un nom « b3-… » : sans option
+    /// `d`, B3 défend par ensembles avec deux fois plus de parties simulées
+    /// que d'itérations (600 pour une durée).
+    pub fn b3_depuis_nom(texte: &str) -> Option<Self> {
+        let mut r = Self::depuis_nom(texte)?;
+        r.modele = Some(Modele::par_defaut());
+        if !texte.contains('d') {
+            r.defense_ensembles = if r.duree_max.is_some() {
+                DEFENSE_B3
+            } else {
+                r.iterations.saturating_mul(2)
+            };
+        }
+        Some(r)
     }
 
     /// Lit des réglages écrits après « b2- » : un nombre d'itérations

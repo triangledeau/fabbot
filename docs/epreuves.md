@@ -166,6 +166,8 @@ Deux tables (par type de décision, par deck du joueur qui décide) :
 | `--bot nom` | `b3` | bot des parties (et bot testé, sauf `--teste`) |
 | `--teste nom` | `--bot` | un autre bot testé sur les **mêmes** positions (ex. `plan`) |
 | `--decks`, `--seed`, `--threads`, `--details` | | comme l'épreuve A |
+| `--blocs` | non | épreuve de la défense seule, **bloc par bloc** (voir ci-dessous) |
+| `--marge-ref N` | 3 | avec `--blocs` : marge des blocs notés par la référence |
 
 ### Première mesure (2026-11-27)
 
@@ -183,6 +185,22 @@ le choix de la référence dans 79 % des cas ; écart net 5,3 %.
 
 Par deck : Hala 1,08 (9,5 % d'écarts nets), Iyslander 0,79, Florian 0,66,
 Arakni 0,58, Dorinthea et Levia 0,55, Ira et Bravo 0,44, Dromai 0,32.
+
+### Défense bloc par bloc (`--blocs`, 2026-12-02)
+
+L'épreuve ordinaire note la **première carte** d'une déclaration de
+défense, la suite étant jouée par B1 : elle mesure mal un bot qui choisit
+tout son bloc. Avec `--blocs`, la banque ne garde que les premières
+décisions de défense d'un maillon (une sur `--une-sur`), et l'option notée
+est le **bloc entier** : la référence note tous les blocs sans carte
+inutile (`fab_ai::defense::ensembles_candidats`, marge `--marge-ref`) plus
+le bloc du bot testé (rejoué depuis la position jusqu'à « passer »), sur
+les mêmes mondes, parties finies par B1. Même calcul du regret (choix sur
+les mondes pairs, mesure sur les impairs).
+
+Mesure (81 parties, une défense sur 2, 400 mondes, environ 9 min par bot
+sur 4 threads) : ancien B3 (`--teste b3-300d0`) 1,13 point de regret par
+bloc, 9,6 % d'écarts nets ; B3 qui défend par ensembles 0,80 point, 7,4 %.
 
 ### Pas encore fait
 

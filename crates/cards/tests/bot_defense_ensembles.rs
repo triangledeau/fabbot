@@ -177,3 +177,29 @@ fn b3_par_ensembles_declare_tout_son_bloc_puis_passe() {
         .iter()
         .any(|e| cle_ensemble(&t.g, e) == cle));
 }
+
+#[test]
+fn b3_defend_par_ensembles_par_defaut_et_d0_rend_l_ancien_b3() {
+    assert_eq!(ReglagesB2::b3().defense_ensembles, 600);
+    assert_eq!(
+        ReglagesB2::default().defense_ensembles,
+        0,
+        "B2 ne change pas"
+    );
+    assert_eq!(
+        ReglagesB2::b3_depuis_nom("300").unwrap().defense_ensembles,
+        600
+    );
+    assert_eq!(
+        ReglagesB2::b3_depuis_nom("100").unwrap().defense_ensembles,
+        200
+    );
+    assert_eq!(
+        ReglagesB2::b3_depuis_nom("300d0")
+            .unwrap()
+            .defense_ensembles,
+        0
+    );
+    let r = ReglagesB2::b3_depuis_nom("300d900m2").unwrap();
+    assert_eq!((r.defense_ensembles, r.marge_defense), (900, 2));
+}
