@@ -2,7 +2,7 @@
 //!
 //! Usage :
 //!     cargo run --release -p fab-sim --bin epreuve-a -- [--parties 81]
-//!         [--bot b3] [--defense passive,b1] [--budget 200000]
+//!         [--bot b3] [--teste plan] [--defense passive,b1] [--budget 200000]
 //!         [--decks ira,hala,...] [--seed 1] [--threads N] [--details fichier.tsv]
 //!
 //! 1. Joue `--parties` parties `--bot` contre `--bot` (B3 par défaut), en
@@ -135,6 +135,13 @@ fn main() {
         eprintln!("bot inconnu « {bot} »");
         std::process::exit(2);
     }
+    // Bot testé sur les puzzles (par défaut, celui qui joue les parties) :
+    // `--teste plan` compare un autre bot sur les mêmes puzzles.
+    let teste = o.texte("--teste").unwrap_or(&bot).to_lowercase();
+    if !bot_connu(&teste) {
+        eprintln!("bot inconnu « {teste} »");
+        std::process::exit(2);
+    }
     let defenses: Vec<Defense> = o
         .texte("--defense")
         .unwrap_or("passive,b1")
@@ -152,7 +159,8 @@ fn main() {
     let n = decks.len() as u64;
     println!(
         "epreuve-a — puzzles exacts : {parties} parties {bot} contre {bot} ({n} decks), \
-         défenses {}, budget {budget} noeuds par puzzle, {threads} threads, graine {seed0}",
+         bot testé {teste}, défenses {}, budget {budget} noeuds par puzzle, {threads} threads, \
+         graine {seed0}",
         defenses
             .iter()
             .map(|d| d.nom())
@@ -166,7 +174,8 @@ fn main() {
     let tous: Mutex<Vec<Puzzle>> = Mutex::new(Vec::new());
     std::thread::scope(|s| {
         for _ in 0..threads {
-            let (db, table, decks, bot, defenses) = (&db, &table, &decks, &bot, &defenses);
+            let (db, table, decks, bot, teste, defenses) =
+                (&db, &table, &decks, &bot, &teste, &defenses);
             let (suivant, erreurs, fini, tous) = (&suivant, &erreurs, &fini, &tous);
             s.spawn(move || loop {
                 let k = suivant.fetch_add(1, Ordering::Relaxed);
@@ -201,7 +210,7 @@ fn main() {
                         let sol = resoudre(g, defense, budget);
                         let secondes_solveur = t.elapsed().as_secs_f64();
                         let graine_bot = graine ^ ((g.turn as u64) << 32) ^ 0xB07;
-                        let mut agent = creer_agent(bot, graine_bot).expect("bot");
+                        let mut agent = creer_agent(teste, graine_bot).expect("bot");
                         let r = jouer_tour(g, &mut *agent, defense);
                         v.push(Puzzle {
                             graine,

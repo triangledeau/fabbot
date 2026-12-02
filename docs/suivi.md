@@ -289,6 +289,14 @@ précédent si l'épée a quitté ce maillon (notes de Mastery Pack Warrior).
 
 ## Prochaine tâche
 
+**Chantier 2 « planifier le tour entier » (2026-12-02, fait)** : bot
+`plan` (`fab_ai::plan_tour`), **+26 Elo contre B3** (54,0 % sur 1 600
+parties, 53,0 % sur 800 autres), létaux trouvés dans les puzzles 47 → 96 %
+contre la défense B1. Détail : `docs/bots.md`, « Plan du tour entier », et
+`docs/journal/2026-12-02-plan-du-tour.md`. Suite : mesure de nuit
+(`plan-contre-b3`, `puzzles-plan`), puis décider s'il devient le niveau par
+défaut de l'application.
+
 Niveau réfléchi fait le 2026-11-27 (chantier 4, `fab_ai::reflechi`, journal
 `docs/journal/2026-11-27-niveau-reflechi.md`) : reste à mesurer sa force selon
 le temps de réflexion (épreuves A/B, position par position).
