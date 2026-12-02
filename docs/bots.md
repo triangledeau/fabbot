@@ -321,10 +321,39 @@ Le létal raté avec Hala (B3 active Hala au lieu d'attaquer avec Zenith
 Blade, adversaire à 3 PV) venait d'une **égalité** : B3 notait toutes les
 options à 100 % (il se croyait gagnant de toute façon) et gardait la
 première. Le plan le trouve (test `crates/cards/tests/plan_tour.rs`).
+**Corrigé aussi dans B2/B3 le 2026-12-02** : voir « Victoire rapide »
+ci-dessous (les chiffres du plan ci-dessus sont contre l'ancien B3).
 
 Pistes : plus de mondes ou de choix par monde (niveau réfléchi) ; utiliser
 le plan dans les parties simulées de B3 (trop lent aujourd'hui) ; planifier
 aussi la défense.
+
+### Victoire rapide dans la recherche de B2/B3 (2026-12-02)
+
+Dans les parties simulées, une victoire vaut **1 − 0,005 par tour écoulé**
+et une défaite **0 + 0,005 par tour** (comptés jusqu'à 10 tours) ; les
+estimations des parties arrêtées sont ramenées entre la moins bonne
+victoire et la pire défaite. À chances égales, la recherche préfère donc
+gagner tout de suite. Sans cela, quand toutes les options gagnent, elles
+sont à égalité et la première est gardée : B3 activait Hala au lieu
+d'attaquer avec Zenith Blade pour le létal, et recommençait à chaque tour
+(test `crates/cards/tests/bot_letal.rs`). Option `r` du nom (`b3-300r0` :
+ancien comportement, sans bonus).
+
+| Mesure (4 threads) | Ancien B3 (`b3-300r0`) | Nouveau B3 |
+|---|---|---|
+| Face-à-face, 1 600 parties (100 paires × 16) | | **51,2 %** (+8 Elo, −8 à +25), 0 erreur |
+| Épreuve A, létaux trouvés, défense passive | 77,2 % (587 / 760) | **83,5 %** (577 / 691) |
+| Épreuve A, létaux trouvés, défense B1 | 55,4 % (169 / 305) | **86,4 %** (191 / 221) |
+| Épreuve A, létaux de Hala, passive / B1 | 45,4 % / 17,5 % | **86,0 % / 83,9 %** |
+| Épreuve A, résolus au mieux, passive / B1 | 61,9 % / 59,9 % | 60,5 % / 62,3 % |
+
+Épreuve A : 162 parties, graine 1, budget 1 000 000. Les parties sont
+jouées par le bot testé, donc les puzzles ne sont pas les mêmes d'une
+colonne à l'autre. Dans les puzzles du nouveau B3, deux parties Dorinthea
+contre Florian restent bloquées (les deux passent jusqu'à la limite de
+tours) ; ce blocage existait déjà : en auto-jeu, 12 parties nulles sur 800
+avec le nouveau B3 comme avec l'ancien.
 
 ## La phase de side (étape 6)
 

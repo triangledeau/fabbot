@@ -297,6 +297,14 @@ contre la défense B1. Détail : `docs/bots.md`, « Plan du tour entier », et
 (`plan-contre-b3`, `puzzles-plan`), puis décider s'il devient le niveau par
 défaut de l'application.
 
+**Létal raté avec Hala corrigé dans B2/B3 (2026-12-02)** : une victoire
+rapide vaut un peu plus dans la recherche (égalités départagées). Létaux
+trouvés dans l'épreuve A contre la défense B1 : 55 → 86 % (Hala 18 → 84 %) ;
+face-à-face nouveau contre ancien B3 : 51,2 % (+8 Elo, non significatif).
+Détail : `docs/bots.md`, « Victoire rapide » ; journal
+`docs/journal/2026-12-02-letal-hala.md`. Les mesures du plan contre B3
+sont à refaire contre ce nouveau B3.
+
 Niveau réfléchi fait le 2026-11-27 (chantier 4, `fab_ai::reflechi`, journal
 `docs/journal/2026-11-27-niveau-reflechi.md`) : reste à mesurer sa force selon
 le temps de réflexion (épreuves A/B, position par position).
