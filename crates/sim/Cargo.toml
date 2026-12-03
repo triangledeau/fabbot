@@ -19,6 +19,10 @@ name = "epreuve-b"
 path = "src/bin/epreuve_b.rs"
 
 [[bin]]
+name = "passes"
+path = "src/bin/passes.rs"
+
+[[bin]]
 name = "nuit-b3"
 path = "src/bin/nuit_b3.rs"
 

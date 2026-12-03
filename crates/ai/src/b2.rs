@@ -102,6 +102,9 @@ pub struct ReglagesB2 {
     /// Défense par ensembles : durée des parties simulées qui notent les
     /// blocs (`Some(None)` : jusqu'à la fin ; `None` : comme `tours_simules`).
     pub tours_defense: Option<Option<u32>>,
+    /// Essai (option `n1`) : au début de sa phase d'action, ne pas essayer
+    /// « passer » quand une attaque est jouable.
+    pub sans_passe_debut: bool,
 }
 
 impl Default for ReglagesB2 {
@@ -119,6 +122,7 @@ impl Default for ReglagesB2 {
             defense_ensembles: 0,
             marge_defense: 1,
             tours_defense: None,
+            sans_passe_debut: false,
         }
     }
 }
@@ -163,7 +167,7 @@ impl ReglagesB2 {
     /// parties simulées jusqu'à la fin, `r0.01` (bonus par tour d'une
     /// victoire rapide ; `r0` : aucun), `d600` (défense par ensembles avec
     /// 600 parties simulées, voir [`crate::defense`] ; `d0` : une carte à la
-    /// fois), `m2` (marge de la défense par ensembles), `h8` (parties
+    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `h8` (parties
     /// simulées de la défense par ensembles arrêtées après 8 tours ; `h0` :
     /// jusqu'à la fin).
     /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`, `300d600`.
@@ -190,7 +194,7 @@ impl ReglagesB2 {
             reste = &reste[1..];
             match c {
                 'a' => r.politique = Politique::Aleatoire,
-                't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' | 'h' => {
+                't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' | 'h' | 'n' => {
                     let (n, l) = nombre(reste);
                     reste = &reste[l..];
                     match c {
@@ -204,6 +208,7 @@ impl ReglagesB2 {
                         'd' => r.defense_ensembles = n.parse().ok()?,
                         'm' => r.marge_defense = n.parse().ok()?,
                         'h' => r.tours_defense = Some(Some(n.parse().ok()?).filter(|&t| t > 0)),
+                        'n' => r.sans_passe_debut = n.parse::<u8>().ok()? > 0,
                         _ => r.exploration = n.parse().ok()?,
                     }
                 }
@@ -441,7 +446,16 @@ impl Agent for IsmctsAgent {
             .find(|&&(_, i)| decision.options[i] == Choice::Pass)
             .copied();
         let impasse = debut_de_tour.is_some_and(|p| self.impasse.repetee(state, p));
-        if impasse {
+        let attaque_possible = || {
+            decision.options.iter().any(|&c| match c {
+                Choice::Play(o) => state.def(o).is_attack_card(),
+                Choice::Activate(o, _) => state.def(o).types.has(fab_engine::Types::WEAPON),
+                _ => false,
+            })
+        };
+        let sans_passe =
+            self.reglages.sans_passe_debut && debut_de_tour.is_some() && attaque_possible();
+        if impasse || sans_passe {
             self.racine_exclue = passer.map(|(k, _)| k);
         }
         let i = self.chercher(state, decision, &cles);
@@ -449,7 +463,7 @@ impl Agent for IsmctsAgent {
         let i = match passer {
             // Passer vaut une nulle : il ne reste que si toutes les autres
             // options valent moins.
-            Some((_, p)) if impasse => {
+            Some((_, p)) if impasse && !sans_passe => {
                 let stats = self.racine(&cles);
                 let moyenne = cles
                     .iter()
