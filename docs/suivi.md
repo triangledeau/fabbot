@@ -312,6 +312,15 @@ passée des deux côtés si agir vaut mieux qu'une nulle. Dorinthea–Florian
 (B3, 200 parties) : 15 nulles → 0. Détail : `docs/bots.md`, « Impasse » ;
 journal `docs/journal/2026-12-02-impasse-dorinthea-florian.md`.
 
+**Pourquoi B3 passe son tour (2026-12-03, étude)** : B3 passe tout son
+tour sans rien jouer dans 4,7 % des tours, Florian 18 %. Causes : poids
+« cartes dans le deck » trop fort, Runechants sous-évalués (note linéaire),
+options trop proches. Interdire ce passe : neutre (−5 Elo) ; poids du deck à
+0 sans réapprendre : −38 Elo. Aucun changement de B3. Suite : note de
+« menace de létal » pour Florian (Runechants + attaque contre vie + ce que
+l'adversaire peut absorber), à réapprendre. Outil `fab-sim --bin passes` ;
+journal `docs/journal/2026-12-03-passes-de-b3.md`.
+
 **Défense de B3 par ensembles (2026-12-02)** : B3 choisit tout son bloc
 d'un coup au lieu d'une carte à la fois (`fab_ai::defense`). **+29 Elo
 contre l'ancien B3** (54,2 % sur 1 600 parties, intervalle +12 à +46) ;

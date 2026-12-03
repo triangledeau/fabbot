@@ -394,6 +394,19 @@ paires (4 parties par paire, 400 parties) : 7 parties à la limite de tours
 avant (dont 4 miroirs Florian), 0 après (4 nulles par blocage, toutes en
 miroir Florian).
 
+### Pourquoi B3 passe son tour (2026-12-03)
+
+Mesure : `cargo run --release -p fab-sim --bin passes` (B3 contre B3,
+200 parties) : 4,7 % des tours passés sans rien jouer, Florian 18 %,
+Iyslander 8 %, Arakni 6 %, les autres 1 à 3 %. Causes : poids « cartes
+dans le deck » (+0,20, passer = ne pas piocher) plus fort qu'un Runechant
+(+0,13), note linéaire qui ne voit pas l'accumulation de Runechants de
+Florian, options à 1 % les unes des autres avec 300 itérations. Essais
+contre B3 (800 parties) : `b3-300n1` (pas de passe en début de tour si
+une attaque est jouable) 49,3 %, −5 Elo (−29 à +19) ; poids du deck à 0
+sans réapprendre 44,5 %, −38 Elo. B3 inchangé. Détail et suite :
+`docs/journal/2026-12-03-passes-de-b3.md`.
+
 ### Défense par ensembles de B3 (2026-12-02)
 
 Le moteur demande les défenseurs une carte à la fois (« défendre avec X »,
