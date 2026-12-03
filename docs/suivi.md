@@ -318,10 +318,23 @@ contre l'ancien B3** (54,2 % sur 1 600 parties, intervalle +12 à +46) ;
 regret en défense, bloc par bloc : 1,13 → 0,80 point par bloc (nouvelle
 épreuve `epreuve-b --blocs`). Détail : `docs/bots.md`, « Défense par
 ensembles » ; journal `docs/journal/2026-12-02-defense-par-ensembles.md`.
-Confirmation de nuit : `regret-blocs`, `defense-contre-ancienne`. Suite
+Confirmé la nuit du 2/12 (+30 Elo, +14 à +48). Suite
 possible : faire de même pour les réactions de défense et le pitch du tour
 adverse, et défendre en pensant aux cartes à garder pour le tour suivant
 (arsenal).
+
+**Blocs de Hala et Dromai (2026-12-03)** : le « 37 % de meilleurs blocs,
+Hala et Dromai les pires » de la nuit venait surtout de la référence de
+l'épreuve (parties finies par B1). Défendre comme elle (parties simulées
+jusqu'à la fin, `b3-300h0`) **perd 60 Elo** contre B3 (Hala −93) ; à 8
+tours (`h8`) : −5 Elo, pas de gain ; deux fois plus de calcul : rien.
+Avec une référence B3 rapide (`--simulation b3-30`), le regret de B3 en
+défense est nul. Aucune correction de B3 retenue ; nouveau travail de nuit
+`regret-blocs-b3`, matrice B3 contre B3 ramenée à 20 parties par paire.
+Détail : `docs/epreuves.md`, « La référence B1 est biaisée en défense » ;
+journal `docs/journal/2026-12-03-blocs-hala-dromai.md`. **Attention :**
+l'épreuve B ordinaire (`regret-b`) utilise la même référence B1 ; ses
+chiffres par décision sont à prendre avec prudence.
 
 Niveau réfléchi fait le 2026-11-27 (chantier 4, `fab_ai::reflechi`, journal
 `docs/journal/2026-11-27-niveau-reflechi.md`) : reste à mesurer sa force selon

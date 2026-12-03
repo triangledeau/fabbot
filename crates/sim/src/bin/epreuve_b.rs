@@ -6,6 +6,7 @@
 //!         [--une-sur 10] [--mondes 400] [--simulation b1] [--tours 0]
 //!         [--bot b3] [--teste plan] [--decks ira,hala,...] [--seed 1] [--threads N]
 //!         [--details fichier.tsv] [--blocs] [--marge-ref 3]
+//!         [--montrer graine:décision]
 //!
 //! 1. **Banque de positions** : `--parties` parties `--bot` contre `--bot`
 //!    (paires de decks parcourues dans l'ordre, 81 = chaque paire une
@@ -35,7 +36,10 @@
 //! première carte. La référence note tous les blocs sans carte inutile
 //! ([`fab_ai::defense::ensembles_candidats`], marge `--marge-ref`) et le
 //! bloc du bot (rejoué depuis la position jusqu'à la fin de la
-//! déclaration).
+//! déclaration). Plusieurs bots peuvent être testés d'un coup
+//! (`--teste b3,b3-300h8`) : mêmes positions, même référence, et un tableau
+//! qui les compare. `--montrer graine:décision` détaille une seule position
+//! (main, vies, attaque, note de chaque bloc).
 
 #[path = "commun/mod.rs"]
 mod commun;
@@ -336,6 +340,10 @@ struct Mesure {
     regret: f64,
     erreur_type: f64,
     net: bool,
+    /// Rang du bot testé dans `--teste` (0 sans liste).
+    variante: usize,
+    /// Le joueur qui décide (deux positions d'un miroir ont le même deck).
+    joueur: u8,
 }
 
 #[derive(Default)]
@@ -383,10 +391,28 @@ fn main() {
     };
     // Bot testé sur la banque (par défaut, celui qui joue les parties) :
     // `--teste plan` note les choix d'un autre bot sur les mêmes positions.
-    let teste = o.texte("--teste").unwrap_or(&bot).to_lowercase();
+    // Avec `--blocs`, plusieurs bots séparés par des virgules
+    // (`--teste b3,b3-300d1200`) : la référence note une seule fois les
+    // blocs de tous, et chacun reçoit son regret sur les mêmes positions.
+    let testes: Vec<String> = o
+        .texte("--teste")
+        .unwrap_or(&bot)
+        .to_lowercase()
+        .split(',')
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .collect();
     let blocs = o.drapeau("--blocs");
+    if testes.len() > 1 && !blocs {
+        eprintln!("plusieurs bots dans --teste : seulement avec --blocs");
+        std::process::exit(2);
+    }
+    let teste = testes[0].clone();
     let marge_ref = o.nombre("--marge-ref", 3) as i16;
-    for b in [&bot, &teste, &reference.simulation] {
+    // `--montrer graine:décision` (avec `--blocs`) : seulement cette
+    // position, affichée en détail avec la note de chaque bloc.
+    let montrer_la: Option<String> = o.texte("--montrer").map(str::to_string);
+    for b in [&bot, &reference.simulation].into_iter().chain(&testes) {
         if !bot_connu(b) {
             eprintln!("bot inconnu « {b} »");
             std::process::exit(2);
@@ -421,9 +447,10 @@ fn main() {
     let tous: Mutex<Vec<Mesure>> = Mutex::new(Vec::new());
     std::thread::scope(|s| {
         for _ in 0..threads {
-            let (db, table, decks, bot, teste, reference, eval) =
-                (&db, &table, &decks, &bot, &teste, &reference, &eval);
-            let (blocs, marge_ref) = (blocs, marge_ref);
+            let (db, table, decks, bot, teste, testes, reference, eval) = (
+                &db, &table, &decks, &bot, &teste, &testes, &reference, &eval,
+            );
+            let (blocs, marge_ref, montrer_la) = (blocs, marge_ref, &montrer_la);
             let (suivant, erreurs, fini, tous) = (&suivant, &erreurs, &fini, &tous);
             s.spawn(move || loop {
                 let k = suivant.fetch_add(1, Ordering::Relaxed);
@@ -465,19 +492,27 @@ fn main() {
                     let (deck, adverse) = if moi.0 == 0 { (i, j) } else { (j, i) };
                     if blocs {
                         use fab_ai::defense::{bloc_du_bot, cle_ensemble, ensembles_candidats};
+                        let ici = format!("{graine}:{}", p.numero);
+                        if montrer_la.as_ref().is_some_and(|m| *m != ici) {
+                            continue;
+                        }
                         let graine_bot = graine ^ ((p.numero as u64) << 24) ^ 0x7E57;
-                        let mut a = creer_agent(teste, graine_bot).expect("bot");
-                        let bloc_bot = bloc_du_bot(&p.g, &mut *a);
                         let mut liste = ensembles_candidats(&p.g, d, marge_ref);
-                        let k_bot = cle_ensemble(&p.g, &bloc_bot);
-                        let i_bot = match liste.iter().position(|b| cle_ensemble(&p.g, b) == k_bot)
-                        {
-                            Some(k) => k,
-                            None => {
-                                liste.push(bloc_bot.clone());
-                                liste.len() - 1
-                            }
-                        };
+                        let mut i_bots = Vec::with_capacity(testes.len());
+                        for t in testes {
+                            let mut a = creer_agent(t, graine_bot).expect("bot");
+                            let bloc_bot = bloc_du_bot(&p.g, &mut *a);
+                            let k_bot = cle_ensemble(&p.g, &bloc_bot);
+                            let i_bot =
+                                match liste.iter().position(|b| cle_ensemble(&p.g, b) == k_bot) {
+                                    Some(k) => k,
+                                    None => {
+                                        liste.push(bloc_bot);
+                                        liste.len() - 1
+                                    }
+                                };
+                            i_bots.push(i_bot);
+                        }
                         if liste.len() < 2 {
                             continue;
                         }
@@ -486,21 +521,28 @@ fn main() {
                             .iter()
                             .max_by(|a, b| a.moyenne(0).total_cmp(&b.moyenne(0)))
                             .expect("blocs");
-                        let (regret, et) = ecart_apparie(meilleure, &notes[i_bot]);
-                        v.push(Mesure {
-                            graine,
-                            numero: p.numero,
-                            deck,
-                            adverse,
-                            tour: p.g.turn,
-                            type_decision: "défense (bloc entier)".into(),
-                            options: notes.len(),
-                            choix_bot: decrire_bloc(&p.g, &liste[i_bot]),
-                            meilleur: decrire_bloc(&p.g, &liste[meilleure.index]),
-                            regret,
-                            erreur_type: et,
-                            net: regret > 2.0 * et && regret > 0.0,
-                        });
+                        if montrer_la.as_deref() == Some(ici.as_str()) {
+                            montrer(p, &liste, &notes, &i_bots, testes);
+                        }
+                        for (variante, &i_bot) in i_bots.iter().enumerate() {
+                            let (regret, et) = ecart_apparie(meilleure, &notes[i_bot]);
+                            v.push(Mesure {
+                                graine,
+                                numero: p.numero,
+                                deck,
+                                adverse,
+                                tour: p.g.turn,
+                                type_decision: "défense (bloc entier)".into(),
+                                options: notes.len(),
+                                choix_bot: decrire_bloc(&p.g, &liste[i_bot]),
+                                meilleur: decrire_bloc(&p.g, &liste[meilleure.index]),
+                                regret,
+                                erreur_type: et,
+                                net: regret > 2.0 * et && regret > 0.0,
+                                variante,
+                                joueur: moi.0,
+                            });
+                        }
                         continue;
                     }
                     let notes = noter(p, reference, graine_ref, eval);
@@ -526,6 +568,8 @@ fn main() {
                         regret,
                         erreur_type: et,
                         net: regret > 2.0 * et && regret > 0.0,
+                        variante: 0,
+                        joueur: moi.0,
                     });
                 }
                 tous.lock().unwrap().extend(v);
@@ -540,7 +584,10 @@ fn main() {
         }
     });
     let mut tous = tous.into_inner().unwrap();
-    tous.sort_by_key(|m| (m.graine, m.numero, m.deck));
+    tous.sort_by_key(|m| (m.graine, m.joueur, m.numero, m.deck, m.variante));
+    // Avec plusieurs bots testés : comparaison, puis le détail du premier.
+    let comparaison = comparer_variantes(&tous, &testes, &decks);
+    tous.retain(|m| m.variante == 0);
     let secs = debut.elapsed().as_secs_f64();
 
     let mut sortie = String::new();
@@ -593,7 +640,7 @@ fn main() {
             200.0 * m.erreur_type
         );
     }
-    print!("{sortie}");
+    print!("{sortie}{comparaison}");
 
     if let Some(chemin) = o.texte("--details") {
         let mut f = std::fs::File::create(chemin).expect("fichier --details");
@@ -657,6 +704,137 @@ fn banque(
     let mut v = a.positions;
     v.append(&mut b.positions);
     Ok(v)
+}
+
+/// Avec plusieurs bots dans `--teste` : regret moyen de chacun, par deck,
+/// et gain apparié sur le premier (mêmes positions, même référence).
+fn comparer_variantes(tous: &[Mesure], testes: &[String], decks: &[commun::Deck]) -> String {
+    let mut s = String::new();
+    if testes.len() < 2 {
+        return s;
+    }
+    let _ = writeln!(
+        s,
+        "\n## Comparaison des bots testés (regret moyen par bloc, points de %)\n"
+    );
+    let _ = write!(s, "| deck | positions |");
+    for t in testes {
+        let _ = write!(s, " {t} |");
+    }
+    let _ = writeln!(s);
+    let _ = writeln!(s, "|---|---|{}", "---|".repeat(testes.len()));
+    let mut lignes: Vec<(String, Option<usize>)> = vec![("**tous**".into(), None)];
+    lignes.extend(
+        decks
+            .iter()
+            .enumerate()
+            .map(|(k, d)| (d.nom.clone(), Some(k))),
+    );
+    for (nom, deck) in lignes {
+        let garde = |m: &&Mesure| deck.is_none_or(|k| m.deck == k);
+        let n = tous
+            .iter()
+            .filter(garde)
+            .filter(|m| m.variante == 0)
+            .count();
+        let _ = write!(s, "| {nom} | {n} |");
+        for v in 0..testes.len() {
+            let r: f64 = tous
+                .iter()
+                .filter(garde)
+                .filter(|m| m.variante == v)
+                .map(|m| m.regret)
+                .sum();
+            let _ = write!(s, " {:.2} |", 100.0 * r / n.max(1) as f64);
+        }
+        let _ = writeln!(s);
+    }
+    let _ = writeln!(
+        s,
+        "\nGain apparié sur {} (regret du premier − regret du bot, ± 2 erreurs types) :\n",
+        testes[0]
+    );
+    for (v, t) in testes.iter().enumerate().skip(1) {
+        let d: Vec<f64> = tous
+            .chunks(testes.len())
+            .filter(|c| c.len() == testes.len())
+            .map(|c| 100.0 * (c[0].regret - c[v].regret))
+            .collect();
+        let n = d.len().max(1) as f64;
+        let m = d.iter().sum::<f64>() / n;
+        let var = d.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / (n - 1.0).max(1.0);
+        let pareil = tous
+            .chunks(testes.len())
+            .filter(|c| c.len() == testes.len() && c[v].choix_bot == c[0].choix_bot)
+            .count();
+        let _ = writeln!(
+            s,
+            "- {t} : {m:+.2} ± {:.2} point par bloc ({} positions, même bloc que {} dans {:.0} %)",
+            2.0 * (var / n).sqrt(),
+            d.len(),
+            testes[0],
+            100.0 * pareil as f64 / n
+        );
+    }
+    s
+}
+
+fn montrer(
+    p: &Position,
+    liste: &[Vec<fab_engine::ObjectId>],
+    notes: &[Note],
+    i_bots: &[usize],
+    testes: &[String],
+) {
+    let g = &p.g;
+    let moi = g.pending.as_ref().unwrap().player;
+    let nom = |o: fab_engine::ObjectId| fab_ai::side::nom_carte(&g.db, g.obj(o).card).to_string();
+    let mut t = String::new();
+    let _ = writeln!(t, "=== position tour {} joueur {} (décide)", g.turn, moi.0);
+    for (k, pl) in g.players.iter().enumerate() {
+        let _ =
+            writeln!(
+            t,
+            "joueur {k} : héros {} vie {} deck {} main [{}] arsenal {:?} pitch [{}] cimetière {}",
+            nom(pl.hero),
+            pl.life,
+            pl.deck.len(),
+            pl.hand.iter().map(|&o| nom(o)).collect::<Vec<_>>().join(", "),
+            pl.arsenal.map(nom),
+            pl.pitch.iter().map(|&o| nom(o)).collect::<Vec<_>>().join(", "),
+            pl.graveyard.len()
+        );
+        let eq: Vec<String> = pl
+            .equipment()
+            .map(|o| format!("{} (déf {})", nom(o), g.defense(o)))
+            .collect();
+        let _ = writeln!(t, "   équipement : {}", eq.join(", "));
+    }
+    if let Some(l) = g.active_link() {
+        let _ = writeln!(
+            t,
+            "attaque : {} puissance {} (maillon {})",
+            nom(l.attack.id),
+            g.power(l.attack.id),
+            g.combat.links.len()
+        );
+    }
+    for (k, (b, n)) in liste.iter().zip(notes).enumerate() {
+        let bots: Vec<&str> = i_bots
+            .iter()
+            .zip(testes)
+            .filter(|(i, _)| **i == k)
+            .map(|(_, t)| t.as_str())
+            .collect();
+        let _ = writeln!(
+            t,
+            "  {:5.1} %  {}  {}",
+            100.0 * (n.moyenne(0) + n.moyenne(1)) / 2.0,
+            decrire_bloc(g, b),
+            bots.join(" ")
+        );
+    }
+    eprintln!("{t}");
 }
 
 #[cfg(test)]

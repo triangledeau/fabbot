@@ -214,6 +214,10 @@ impl IsmctsAgent {
         if ensembles.len() > 1 {
             self.preparer(state);
         }
+        let tours = self.reglages.tours_simules;
+        if let Some(t) = self.reglages.tours_defense {
+            self.reglages.tours_simules = t;
+        }
         let k = meilleur_ensemble(
             self,
             state,
@@ -221,6 +225,7 @@ impl IsmctsAgent {
             &ensembles,
             self.reglages.defense_ensembles,
         );
+        self.reglages.tours_simules = tours;
         let p = PlanDefense {
             maillon: id.unwrap_or((state.turn, 0, 0, ObjectId(0))),
             ensemble: deja
