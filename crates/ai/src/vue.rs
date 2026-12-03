@@ -70,6 +70,50 @@ impl<'a> Vue<'a> {
         total.min(ps.resource_points as u32 + 3 * ps.hand.len() as u32)
     }
 
+    /// Nombre de Runechant que `p` contrôle (public).
+    pub fn runechants(&self, p: PlayerId) -> u32 {
+        self.g
+            .permanents
+            .iter()
+            .filter(|&&o| self.g.obj(o).controller == p && self.g.def(o).name == "Runechant")
+            .count() as u32
+    }
+
+    /// Ce que coûte à `p` la prévention d'un dégât arcanique d'un seul
+    /// point (un Runechant) : la plus petite arcane barrier de ses sources
+    /// (CR 8.3.8 : payer N pour prévenir N d'un événement) ; 0 sans barrière.
+    pub fn cout_barriere_par_degat(&self, p: PlayerId) -> u32 {
+        let ps = self.g.player(p);
+        std::iter::once(ps.hero)
+            .chain(ps.weapons.iter().copied())
+            .chain(ps.equipment())
+            .chain(
+                self.g
+                    .permanents
+                    .iter()
+                    .copied()
+                    .filter(|&o| self.g.obj(o).controller == p),
+            )
+            .map(|o| self.g.prevention_values(o).0 as u32)
+            .filter(|&ab| ab > 0)
+            .min()
+            .unwrap_or(0)
+    }
+
+    /// Défense totale actuelle des équipements de `p` (public).
+    pub fn defense_des_equipements(&self, p: PlayerId) -> i32 {
+        self.g
+            .player(p)
+            .equipment()
+            .map(|e| self.g.defense(e).max(0) as i32)
+            .sum()
+    }
+
+    /// Points de ressource déjà produits par `p` (public).
+    pub fn ressources_flottantes(&self, p: PlayerId) -> u32 {
+        self.g.player(p).resource_points as u32
+    }
+
     /// Dégâts arcaniques en plus que ma prochaine carte à dégâts arcaniques
     /// infligera (amp, Crucible of Aetherweave, Stir the Aetherwinds : effets
     /// publics, pas encore liés à une carte).

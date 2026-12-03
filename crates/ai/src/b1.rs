@@ -39,6 +39,11 @@ pub struct Reglages {
     /// Nombre d'attaques d'un allié adverse qu'on compte éviter en le
     /// détruisant (0 : toujours viser le héros).
     pub tours_d_allie: f32,
+    /// Accumuler les Runechants (plan de Florian) : contre une arcane
+    /// barrier, ne pas déclencher ses Runechants par une attaque tant que
+    /// l'attaque et les Runechants ne sont pas un létal probable (voir
+    /// [`letal_de_runechants`]).
+    pub accumuler_runechants: bool,
 }
 
 impl Default for Reglages {
@@ -49,6 +54,7 @@ impl Default for Reglages {
             cout_par_carte_deja_posee: 0.75,
             vie_basse: 10,
             tours_d_allie: 2.0,
+            accumuler_runechants: false,
         }
     }
 }
@@ -73,7 +79,7 @@ impl Agent for HeuristicAgent {
     fn choose(&mut self, state: &GameState, d: &Decision) -> usize {
         let v = Vue::new(state, d.player);
         let i = match d.kind {
-            DecisionKind::Priority => priorite(&v, d),
+            DecisionKind::Priority => priorite(&v, d, &self.reglages),
             DecisionKind::Pitch => pitch(&v, d),
             DecisionKind::Defend => defendre(&v, d, &self.reglages),
             DecisionKind::Arsenal => arsenal(&v, d),
@@ -147,7 +153,7 @@ fn valeur_gardee(v: &Vue, id: fab_engine::ObjectId) -> f32 {
 // Priorité : jouer une carte, activer une capacité, ou passer.
 // ---------------------------------------------------------------------------
 
-fn priorite(v: &Vue, d: &Decision) -> Option<usize> {
+fn priorite(v: &Vue, d: &Decision, r: &Reglages) -> Option<usize> {
     let mon_action = v.mon_tour()
         && v.phase_d_action()
         && v.pile_vide()
@@ -178,6 +184,12 @@ fn priorite(v: &Vue, d: &Decision) -> Option<usize> {
                 if t.has(Types::ACTION) && mon_action {
                     let (bonus, ga_combo) = combo_prevu(v, id);
                     let ga = ga || ga_combo;
+                    if carte.is_attack_card()
+                        && r.accumuler_runechants
+                        && !letal_de_runechants(v, v.puissance(id) + bonus)
+                    {
+                        return -1.0;
+                    }
                     let base = if carte.is_attack_card() {
                         (v.puissance(id) + bonus).max(0) as f32
                     } else {
@@ -212,7 +224,9 @@ fn priorite(v: &Vue, d: &Decision) -> Option<usize> {
                 }
                 let a = &v.carte(src).activated[i as usize];
                 if a.attack {
-                    if !mon_action {
+                    if !mon_action
+                        || (r.accumuler_runechants && !letal_de_runechants(v, v.puissance(src)))
+                    {
                         return -1.0;
                     }
                     let ga = a.go_again
@@ -232,6 +246,38 @@ fn priorite(v: &Vue, d: &Decision) -> Option<usize> {
         }
     };
     meilleur(d, score)
+}
+
+/// Plan de Florian (avis du propriétaire, expert du jeu) : tuer en un tour
+/// avec une vingtaine de Runechants et une attaque. Une attaque déclenche
+/// tous mes Runechants ; contre une arcane barrier, chaque Runechant coûte
+/// à l'adversaire la plus petite barrière de ses sources, et des petites
+/// attaques fréquentes se font absorber. Vrai si l'attaque peut partir :
+/// pas de Runechant, pas de barrière adverse, ou létal probable.
+///
+/// Létal probable : la main adverse est cachée ; chaque carte compte pour
+/// 3 de défense si elle bloque ou 2 ressources si elle paie la barrière,
+/// et l'adversaire choisit la meilleure répartition. Ses équipements
+/// bloquent en plus (défense publique).
+fn letal_de_runechants(v: &Vue, puissance: i16) -> bool {
+    let r = v.runechants(v.moi()) as i32;
+    let q = v.adversaire();
+    let cout = v.cout_barriere_par_degat(q) as i32;
+    if r == 0 || cout == 0 {
+        return true;
+    }
+    let n = v.taille_main(q) as i32;
+    let eq = v.defense_des_equipements(q);
+    let flottantes = v.ressources_flottantes(q) as i32;
+    let passe = (0..=n)
+        .map(|bloquent| {
+            let physique = (puissance as i32 - eq - 3 * bloquent).max(0);
+            let absorbe = ((flottantes + 2 * (n - bloquent)) / cout).min(r);
+            physique + r - absorbe
+        })
+        .min()
+        .unwrap_or(0);
+    passe >= v.vie(q)
 }
 
 /// Le go again que l'attaque d'une arme recevra, quand il n'est pas écrit

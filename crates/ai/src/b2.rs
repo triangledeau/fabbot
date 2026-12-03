@@ -105,6 +105,9 @@ pub struct ReglagesB2 {
     /// Essai (option `n1`) : au début de sa phase d'action, ne pas essayer
     /// « passer » quand une attaque est jouable.
     pub sans_passe_debut: bool,
+    /// Essai (option `u1`) : dans les parties simulées, B1 accumule les
+    /// Runechants (voir `b1::Reglages::accumuler_runechants`).
+    pub accumuler_runechants: bool,
 }
 
 impl Default for ReglagesB2 {
@@ -123,6 +126,7 @@ impl Default for ReglagesB2 {
             marge_defense: 1,
             tours_defense: None,
             sans_passe_debut: false,
+            accumuler_runechants: false,
         }
     }
 }
@@ -167,7 +171,7 @@ impl ReglagesB2 {
     /// parties simulées jusqu'à la fin, `r0.01` (bonus par tour d'une
     /// victoire rapide ; `r0` : aucun), `d600` (défense par ensembles avec
     /// 600 parties simulées, voir [`crate::defense`] ; `d0` : une carte à la
-    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `h8` (parties
+    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées), `h8` (parties
     /// simulées de la défense par ensembles arrêtées après 8 tours ; `h0` :
     /// jusqu'à la fin).
     /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`, `300d600`.
@@ -194,7 +198,7 @@ impl ReglagesB2 {
             reste = &reste[1..];
             match c {
                 'a' => r.politique = Politique::Aleatoire,
-                't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' | 'h' | 'n' => {
+                't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' | 'h' | 'n' | 'u' => {
                     let (n, l) = nombre(reste);
                     reste = &reste[l..];
                     match c {
@@ -209,6 +213,7 @@ impl ReglagesB2 {
                         'm' => r.marge_defense = n.parse().ok()?,
                         'h' => r.tours_defense = Some(Some(n.parse().ok()?).filter(|&t| t > 0)),
                         'n' => r.sans_passe_debut = n.parse::<u8>().ok()? > 0,
+                        'u' => r.accumuler_runechants = n.parse::<u8>().ok()? > 0,
                         _ => r.exploration = n.parse().ok()?,
                     }
                 }
@@ -278,7 +283,12 @@ impl IsmctsAgent {
         IsmctsAgent {
             reglages,
             rng: Rng::new(graine),
-            b1: HeuristicAgent::new(),
+            b1: HeuristicAgent {
+                reglages: crate::b1::Reglages {
+                    accumuler_runechants: reglages.accumuler_runechants,
+                    ..Default::default()
+                },
+            },
             arbre: Vec::new(),
             evaluation: None,
             iterations_faites: 0,
