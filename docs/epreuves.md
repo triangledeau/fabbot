@@ -202,9 +202,42 @@ Mesure (81 parties, une défense sur 2, 400 mondes, environ 9 min par bot
 sur 4 threads) : ancien B3 (`--teste b3-300d0`) 1,13 point de regret par
 bloc, 9,6 % d'écarts nets ; B3 qui défend par ensembles 0,80 point, 7,4 %.
 
+### La référence B1 est biaisée en défense (2026-12-03)
+
+La nuit du 2/12 (`regret-blocs`) donnait « B3 trouve le meilleur bloc
+dans 37 % des cas, Hala et Dromai les pires (1,71 et 2,21 points) », et
+surtout « B3 bloque trop » : dans les écarts nets, le bot met plus de
+cartes que la référence 63 fois sur 139. Mais cette référence finit les
+parties avec **B1** ; un bot qui défend comme elle (notes des blocs sur
+des parties simulées jusqu'à la fin, réglage `h0`) a un regret bien plus
+bas sur ces positions (0,39 contre 0,89 ; Hala 0,20, Dromai 0,32), et il
+**perd** en vrai :
+
+| Bot (défense de B3 changée seulement) | Regret, référence B1 (1 859 positions) | Face-à-face contre B3, 1 600 parties |
+|---|---|---|
+| `b3` (parties simulées de 4 tours) | 0,89 | |
+| `b3-300h0` (jusqu'à la fin) | 0,39 | **41,4 % (−60 Elo, −78 à −43)**, Hala −93 |
+| `b3-300h8` (8 tours) | 0,51 | 49,2 % (−5 Elo, −22 à +12) |
+| `b3-300d1200` (deux fois plus de calcul) | 0,80 | |
+
+Avec une référence qui finit les parties par un **B3 rapide**
+(`--simulation b3-30`, 40 parties, une défense sur 6, 40 mondes, 188
+positions, 2 h 40 sur 4 threads), le regret de B3 est nul (−0,25 point ;
+Hala 0,30, Dromai −3,5, très bruité : ± 20 points par position), et
+l'ordre des bots suit le face-à-face (`h0` +0,40 point de plus que B3,
+Hala +1,8). Conclusion : le « 37 % » et le classement Hala/Dromai venaient
+surtout de la référence. Pour la défense, utiliser `--simulation b3-30`
+(travail de nuit `regret-blocs-b3`) et confirmer par un face-à-face.
+
+`--teste` accepte plusieurs bots séparés par des virgules (avec `--blocs`
+seulement) : la référence note une seule fois les blocs de tous, et un
+tableau compare leurs regrets, avec le gain apparié sur le premier.
+`--montrer graine:décision` détaille une position (mains, vies, attaque,
+note de chaque bloc).
+
 ### Pas encore fait
 
-- Une référence sans B1 (parties finies par B3, beaucoup plus lente : à
-  essayer une nuit avec `--simulation b3 --tours 4`).
+- Une référence sans B1 pour les autres décisions (parties finies par
+  B3, beaucoup plus lente ; fait pour la défense, voir ci-dessus).
 - Garder la banque dans un fichier (aujourd'hui : refaite à partir des
   graines ; un changement du moteur ou de B3 change les positions).

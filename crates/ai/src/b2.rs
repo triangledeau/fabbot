@@ -99,6 +99,9 @@ pub struct ReglagesB2 {
     /// Défense par ensembles : une carte est jugée inutile si le bloc garde
     /// sans elle au moins la puissance de l'attaque + cette marge.
     pub marge_defense: i16,
+    /// Défense par ensembles : durée des parties simulées qui notent les
+    /// blocs (`Some(None)` : jusqu'à la fin ; `None` : comme `tours_simules`).
+    pub tours_defense: Option<Option<u32>>,
 }
 
 impl Default for ReglagesB2 {
@@ -115,6 +118,7 @@ impl Default for ReglagesB2 {
             bonus_par_tour: 0.005,
             defense_ensembles: 0,
             marge_defense: 1,
+            tours_defense: None,
         }
     }
 }
@@ -159,7 +163,9 @@ impl ReglagesB2 {
     /// parties simulées jusqu'à la fin, `r0.01` (bonus par tour d'une
     /// victoire rapide ; `r0` : aucun), `d600` (défense par ensembles avec
     /// 600 parties simulées, voir [`crate::defense`] ; `d0` : une carte à la
-    /// fois), `m2` (marge de la défense par ensembles).
+    /// fois), `m2` (marge de la défense par ensembles), `h8` (parties
+    /// simulées de la défense par ensembles arrêtées après 8 tours ; `h0` :
+    /// jusqu'à la fin).
     /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`, `300d600`.
     pub fn depuis_nom(texte: &str) -> Option<Self> {
         let mut r = ReglagesB2::default();
@@ -184,7 +190,7 @@ impl ReglagesB2 {
             reste = &reste[1..];
             match c {
                 'a' => r.politique = Politique::Aleatoire,
-                't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' => {
+                't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' | 'h' => {
                     let (n, l) = nombre(reste);
                     reste = &reste[l..];
                     match c {
@@ -197,6 +203,7 @@ impl ReglagesB2 {
                         'r' => r.bonus_par_tour = n.parse().ok()?,
                         'd' => r.defense_ensembles = n.parse().ok()?,
                         'm' => r.marge_defense = n.parse().ok()?,
+                        'h' => r.tours_defense = Some(Some(n.parse().ok()?).filter(|&t| t > 0)),
                         _ => r.exploration = n.parse().ok()?,
                     }
                 }

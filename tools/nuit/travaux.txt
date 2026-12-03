@@ -39,11 +39,12 @@ regret-b | epreuve-b | --parties 81 --une-sur 5 --mondes 2000 --seed 1
 plan-contre-b3 | fab-sim | --tournoi --bots plan b3 --games 16 --check --seed 3
 puzzles-plan | epreuve-a | --parties 162 --budget 1000000 --seed 1 --teste plan
 # 5c. Défense bloc par bloc (docs\epreuves.md, « --blocs ») : regret de
-#     B3 en défense, et confirmation du gain contre l'ancienne défense (une
-#     carte à la fois, b3-300d0) avec une autre graine.
-regret-blocs | epreuve-b | --blocs --parties 162 --une-sur 2 --mondes 1000 --seed 1
-defense-contre-ancienne | fab-sim | --tournoi --bots b3 b3-300d0 --games 16 --check --seed 5
-# 6. Matrice B3 contre B3 (100 parties par paire de decks, ± 10 points par
-#    case, ≈ 4 h) : en dernier, la plus longue. Elle donne aussi la vitesse
-#    de la Surface (ligne « Durée »).
-matrice-b3 | fab-sim | --tournoi --bots b3 b3 --games 100 --check --seed 7
+#     B3 en défense, référence aux parties finies par un B3 rapide (b3-30 ;
+#     la référence B1 est biaisée en défense, voir docs\epreuves.md).
+#     ≈ 1 h sur la Surface (à mesurer ; 2 h 40 pour 40 parties sur les 4
+#     threads du conteneur de Claude).
+regret-blocs-b3 | epreuve-b | --blocs --parties 40 --une-sur 6 --mondes 40 --simulation b3-30 --seed 1
+# 6. Matrice B3 contre B3 (20 parties par paire de decks, ± 22 points par
+#    case, ≈ 45 min ; 100 par paire ne tenait pas dans la nuit du 2/12) :
+#    en dernier. Elle donne aussi la vitesse de la Surface (ligne « Durée »).
+matrice-b3 | fab-sim | --tournoi --bots b3 b3 --games 20 --check --seed 7

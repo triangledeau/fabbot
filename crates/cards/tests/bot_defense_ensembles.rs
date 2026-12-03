@@ -203,3 +203,17 @@ fn b3_defend_par_ensembles_par_defaut_et_d0_rend_l_ancien_b3() {
     let r = ReglagesB2::b3_depuis_nom("300d900m2").unwrap();
     assert_eq!((r.defense_ensembles, r.marge_defense), (900, 2));
 }
+
+#[test]
+fn l_option_h_regle_la_duree_des_parties_simulees_de_la_defense() {
+    assert_eq!(ReglagesB2::b3().tours_defense, None, "comme les autres");
+    assert_eq!(
+        ReglagesB2::b3_depuis_nom("300h8").unwrap().tours_defense,
+        Some(Some(8))
+    );
+    assert_eq!(
+        ReglagesB2::b3_depuis_nom("300h0").unwrap().tours_defense,
+        Some(None),
+        "h0 : jusqu'à la fin"
+    );
+}

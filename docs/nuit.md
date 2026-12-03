@@ -178,7 +178,9 @@ d'elle-même.
 | mesurer | `b3-contre-b2` : 16 parties par paire | suivre le niveau de B3 | ≈ 35 min |
 | mesurer | `puzzles-a` : épreuve A, 162 parties B3 contre B3, puzzles exacts (`docs/epreuves.md`) | taux de puzzles résolus et de létaux trouvés par B3 | ≈ 16 min |
 | mesurer | `regret-b` : épreuve B, 81 parties, une décision sur 5, 2 000 mondes (`docs/epreuves.md`) | regret de B3 par type de décision et par deck | ≈ 45 min |
-| mesurer | `matrice-b3` : B3 contre B3, 100 parties par paire | matrice des matchups (± 10 points par case) ; donne aussi la vitesse | ≈ 4 h |
+| mesurer | `plan-contre-b3`, `puzzles-plan` : bot « plan » contre B3, puis ses puzzles | suivre le bot qui planifie son tour | ≈ 1 h 10 |
+| mesurer | `regret-blocs-b3` : épreuve B `--blocs`, 40 parties, une défense sur 6, référence B3 rapide (`--simulation b3-30`) | regret de B3 en défense, sans le biais de la référence B1 | ≈ 1 h (à mesurer) |
+| mesurer | `matrice-b3` : B3 contre B3, 20 parties par paire (100 ne tenait pas dans la nuit du 2/12) | matrice des matchups (± 22 points par case) ; donne aussi la vitesse | ≈ 45 min |
 
 Une nuit sans changement du bot dure donc ≈ 3 h, puis la Surface peut se
 rendormir. Une nuit après un changement dure ≈ 8 h 30 : si elle part en
