@@ -117,6 +117,18 @@ pub struct ReglagesB2 {
     pub guide_tours: u32,
     /// Itérations du petit B3 qui guide les parties simulées (option `k`).
     pub guide_iterations: u32,
+    /// Vérification guidée (option `w`) : après la recherche ordinaire
+    /// (parties simulées par B1), les [`ReglagesB2::verif_options`]
+    /// options les plus visitées sont rejouées dans `verif_mondes` mondes
+    /// imaginés (les mêmes pour chaque option), avec des parties simulées
+    /// guidées par le petit B3 pendant [`ReglagesB2::guide_tours`] tours
+    /// (2 si 0) ; le bot joue celle qui a la meilleure moyenne. Seulement
+    /// pour les décisions de priorité (jouer une carte, attaquer, passer).
+    /// 0 : pas de vérification. Avec une vérification, le guide ne sert
+    /// qu'à elle (la recherche ordinaire garde B1).
+    pub verif_mondes: u32,
+    /// Nombre d'options rejouées par la vérification guidée (option `q`).
+    pub verif_options: u32,
 }
 
 impl Default for ReglagesB2 {
@@ -138,6 +150,8 @@ impl Default for ReglagesB2 {
             accumuler_runechants: false,
             guide_tours: 0,
             guide_iterations: 20,
+            verif_mondes: 0,
+            verif_options: 3,
         }
     }
 }
@@ -182,7 +196,7 @@ impl ReglagesB2 {
     /// parties simulées jusqu'à la fin, `r0.01` (bonus par tour d'une
     /// victoire rapide ; `r0` : aucun), `d600` (défense par ensembles avec
     /// 600 parties simulées, voir [`crate::defense`] ; `d0` : une carte à la
-    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées ; mesuré le 2026-12-04 : neutre), `g2` (parties simulées guidées par un petit B3 pendant 2 tours, voir [`ReglagesB2::guide_tours`]), `k20` (itérations de ce petit B3), `h8` (parties
+    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées ; mesuré le 2026-12-04 : neutre), `g2` (parties simulées guidées par un petit B3 pendant 2 tours, voir [`ReglagesB2::guide_tours`]), `k20` (itérations de ce petit B3), `w24` (vérification guidée des meilleures options dans 24 mondes, voir [`ReglagesB2::verif_mondes`]), `q3` (nombre d'options vérifiées), `h8` (parties
     /// simulées de la défense par ensembles arrêtées après 8 tours ; `h0` :
     /// jusqu'à la fin).
     /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`, `300d600`.
@@ -209,7 +223,8 @@ impl ReglagesB2 {
             reste = &reste[1..];
             match c {
                 'a' => r.politique = Politique::Aleatoire,
-                't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' | 'h' | 'n' | 'u' | 'g' | 'k' => {
+                't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' | 'h' | 'n' | 'u' | 'g' | 'k' | 'w'
+                | 'q' => {
                     let (n, l) = nombre(reste);
                     reste = &reste[l..];
                     match c {
@@ -227,6 +242,8 @@ impl ReglagesB2 {
                         'u' => r.accumuler_runechants = n.parse::<u8>().ok()? > 0,
                         'g' => r.guide_tours = n.parse().ok()?,
                         'k' => r.guide_iterations = n.parse().ok().filter(|&k| k > 0)?,
+                        'w' => r.verif_mondes = n.parse().ok()?,
+                        'q' => r.verif_options = n.parse().ok().filter(|&q| q > 1)?,
                         _ => r.exploration = n.parse().ok()?,
                     }
                 }
@@ -288,6 +305,9 @@ pub struct IsmctsAgent {
     /// Le petit B3 qui guide les parties simulées (option `g`), créé à la
     /// première utilisation.
     guide: Option<Box<IsmctsAgent>>,
+    /// Les parties simulées sont-elles guidées en ce moment (toujours avec
+    /// l'option `g` seule ; pendant la vérification seulement avec `w`).
+    guidage: bool,
 }
 
 impl IsmctsAgent {
@@ -313,7 +333,69 @@ impl IsmctsAgent {
             impasse: Impasse::default(),
             plan_defense: None,
             guide: None,
+            guidage: reglages.guide_tours > 0 && reglages.verif_mondes == 0,
         }
+    }
+
+    /// Tours guidés dans une partie simulée (2 par défaut pour la
+    /// vérification).
+    fn tours_guides(&self) -> u32 {
+        if self.reglages.guide_tours == 0 && self.reglages.verif_mondes > 0 {
+            2
+        } else {
+            self.reglages.guide_tours
+        }
+    }
+
+    /// Vérification guidée (voir [`ReglagesB2::verif_mondes`]) : rejoue les
+    /// meilleures options de la recherche dans les mêmes mondes, avec des
+    /// parties simulées guidées ; renvoie l'option de meilleure moyenne.
+    fn verifier(
+        &mut self,
+        state: &GameState,
+        moi: PlayerId,
+        cles: &[(u64, usize)],
+    ) -> Option<usize> {
+        let stats = self.racine(cles);
+        let mut ordre: Vec<(u32, u64)> = stats
+            .iter()
+            .zip(cles)
+            .filter(|(s, _)| s.visites > 0)
+            .map(|(s, &(k, _))| (s.visites, k))
+            .collect();
+        ordre.sort_by(|a, b| b.0.cmp(&a.0));
+        ordre.truncate(self.reglages.verif_options.max(2) as usize);
+        if ordre.len() < 2 {
+            return None;
+        }
+        let mut sommes = vec![0f32; ordre.len()];
+        let mut tampon = Vec::new();
+        self.guidage = true;
+        for _ in 0..self.reglages.verif_mondes {
+            let monde = determiniser(state, moi, &mut self.rng);
+            let graine = self.rng.next_u64();
+            let tour0 = monde.turn;
+            for (j, &(_, k)) in ordre.iter().enumerate() {
+                let mut g = monde.clone();
+                // Même hasard pour chaque option (comparaison plus juste).
+                g.rng = Rng::new(graine);
+                let Some(d) = g.pending.as_ref() else { break };
+                options_par_cle(&g, d, &mut tampon);
+                let Some(&(_, i)) = tampon.iter().find(|&&(c, _)| c == k) else {
+                    continue;
+                };
+                let _ = g.apply(i);
+                let r = self.simuler(&mut g, tour0);
+                sommes[j] += if moi.0 == 0 { r } else { 1.0 - r };
+            }
+        }
+        self.guidage = false;
+        let (j, _) = sommes
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.total_cmp(b.1))?;
+        let k = ordre[j].1;
+        cles.iter().find(|&&(c, _)| c == k).map(|&(_, i)| i)
     }
 
     /// Le petit B3 qui guide les parties simulées : B3 avec
@@ -332,6 +414,7 @@ impl IsmctsAgent {
                 },
                 tours_defense: None,
                 guide_tours: 0,
+                verif_mondes: 0,
                 ..self.reglages
             };
             let graine = self.rng.next_u64();
@@ -435,7 +518,7 @@ impl IsmctsAgent {
             }
             let i = if d.options.len() == 1 {
                 0
-            } else if g.turn < tour0 + self.reglages.guide_tours {
+            } else if self.guidage && g.turn < tour0 + self.tours_guides() {
                 let d = d.clone();
                 self.guide().choose(g, &d)
             } else {
@@ -555,6 +638,11 @@ impl IsmctsAgent {
                 }
             }
             self.iteration(state, moi, &mut tampon);
+        }
+        if self.reglages.verif_mondes > 0 && decision.kind == DecisionKind::Priority {
+            if let Some(i) = self.verifier(state, moi, cles) {
+                return i;
+            }
         }
         match meilleure_option(&self.racine(cles), cles) {
             Some(i) => i,
