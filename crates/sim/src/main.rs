@@ -840,6 +840,28 @@ fn apprendre_b3(games: u64, threads: u64, seed0: u64, bots: [&str; 2], sortie: &
         );
         std::fs::write(&chemin, ecrire_modele(&db, &poids, &entete)).expect("écriture des poids");
     }
+    // Comparaison sur les mêmes parties : sans la menace de létal
+    // (Runechants + attaque contre la défense adverse, `fab_ai::b3::menace`).
+    {
+        let garder = |c| !Apprentissage::est_menace(c);
+        let (app_s, test_s) = (app.filtrer(garder), test.filtrer(garder));
+        let mut meilleur: Option<(f64, Vec<_>, f64)> = None;
+        for l in [lambda / 4.0, lambda, lambda * 4.0] {
+            let (poids, _) = app_s.resoudre(l);
+            let perte_test = test_s.perte(&poids);
+            if meilleur.as_ref().is_none_or(|m| perte_test < m.2) {
+                meilleur = Some((l, poids, perte_test));
+            }
+        }
+        let (l, poids, perte_test) = meilleur.expect("au moins une pénalité");
+        let chemin = sortie.replace(".txt", "_sans_menace.txt");
+        println!("  sans la menace de létal, λ = {l} : test {perte_test:.4} → {chemin}");
+        let entete = format!(
+            "# Sans la menace de létal, mêmes parties que {sortie}, λ = {l}.\n\
+             # Perte logarithmique sur des parties de test : {perte_test:.4}.\n"
+        );
+        std::fs::write(&chemin, ecrire_modele(&db, &poids, &entete)).expect("écriture des poids");
+    }
     // Plusieurs pénalités : on garde celle qui prédit le mieux les parties
     // de test (le contenu de la main ajoute beaucoup de poids).
     let mut meilleur: Option<(f64, Vec<_>, f64)> = None;

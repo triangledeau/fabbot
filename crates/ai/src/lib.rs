@@ -72,6 +72,12 @@ pub fn creer_agent(nom: &str, graine: u64) -> Option<Box<dyn Agent + Send>> {
     let mut reglages = match nom.as_str() {
         "b0" => return Some(Box::new(RandomAgent::new(graine))),
         "b1" => return Some(Box::new(HeuristicAgent::new())),
+        // Essai : B1 qui accumule les Runechants (plan de Florian).
+        "b1u" => {
+            let mut b1 = HeuristicAgent::new();
+            b1.reglages.accumuler_runechants = true;
+            return Some(Box::new(b1));
+        }
         "b2" => b2::ReglagesB2::default(),
         "b3" => b2::ReglagesB2::b3(),
         _ => {

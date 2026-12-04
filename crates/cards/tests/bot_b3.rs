@@ -54,7 +54,8 @@ fn b3(iterations: u32, graine: u64) -> IsmctsAgent {
 fn le_fichier_des_poids_de_b3_se_lit_et_connait_tous_les_heros() {
     let m = Modele::par_defaut();
     let db = real::build();
-    for n in GENERIQUES {
+    // La menace de létal (2026-12-04) n'a pas encore de poids appris : 0.
+    for n in &GENERIQUES[..fab_ai::b3::MENACE as usize] {
         assert!(m.poids.iter().any(|(k, _)| k == n), "{n} absent du fichier");
     }
     for d in decks::noms() {
@@ -243,7 +244,9 @@ fn le_contenu_de_la_main_compte_chaque_carte_de_la_main_et_de_l_arsenal() {
                     assert!(cartes.iter().any(|&o| g.obj(o).card == card));
                     en_main += v;
                 }
-                Carac::Generique(k) if k >= 12 => gen[k as usize - 12] = v,
+                Carac::Generique(k) if (12..fab_ai::b3::MENACE).contains(&k) => {
+                    gen[k as usize - 12] = v
+                }
                 _ => {}
             });
             assert_eq!(en_main, cartes.len() as f32, "une valeur par carte");

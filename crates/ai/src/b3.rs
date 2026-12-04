@@ -47,7 +47,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
 /// Les caractéristiques génériques, dans l'ordre des poids.
-pub const GENERIQUES: [&str; 17] = [
+pub const GENERIQUES: [&str; 23] = [
     "vie",
     "vie sous 10",
     "vie sous 5",
@@ -66,7 +66,140 @@ pub const GENERIQUES: [&str; 17] = [
     "défense en main",
     "réactions de défense en main",
     "ressources en main",
+    // Menace de létal (voir [`menace`]) : à son tour, puis au tour adverse.
+    "menace : dégâts qui passent",
+    "menace : létal",
+    "menace : pression",
+    "menace : dégâts qui passent (tour adverse)",
+    "menace : létal (tour adverse)",
+    "menace : pression (tour adverse)",
 ];
+
+/// Première caractéristique de la menace de létal dans [`GENERIQUES`].
+pub const MENACE: u8 = 17;
+
+/// La menace de létal de `p` contre son adversaire (pensée pour Florian :
+/// une vingtaine de Runechants et une attaque pour tuer en un tour).
+///
+/// - **Attaque** : `p` a des Runechants et la plus grosse attaque de sa
+///   main, de son arsenal ou de ses armes (puissance imprimée). Une attaque
+///   (carte d'attaque ou arme) déclenche tous les Runechants : 1 dégât
+///   arcanique chacun, un événement de dégâts par Runechant. Sans attaque,
+///   pas de menace.
+/// - **Défense** : l'adversaire peut bloquer l'attaque avec ses
+///   équipements (défense actuelle) et ses cartes, et payer son arcane
+///   barrier avec ses points de ressource et ses cartes pitchées. Chaque
+///   carte de sa main sert **soit** à bloquer (sa défense), **soit** à payer
+///   (sa valeur de pitch) : il choisit la meilleure répartition. Une carte
+///   en arsenal ne se pitche pas : elle bloque seulement si c'est une
+///   réaction de défense. CR 8.3.8 : arcane barrier N fait payer N pour
+///   prévenir N d'un événement de dégâts ; un Runechant n'en fait qu'un, donc
+///   chaque Runechant coûte la plus petite barrière de ses sources
+///   (4 bleues avec une barrière 1 = 12 Runechants absorbés).
+///
+/// Renvoie (dégâts qui passent avec la meilleure défense, vie adverse,
+/// pression = (Runechants + puissance) / (vie + tout ce que la défense
+/// peut empêcher)), ou `None` sans Runechant ni attaque.
+///
+/// Information : dans la recherche, la main adverse est celle d'un **monde
+/// imaginé** (voir [`crate::determinisation`]) ; à l'apprentissage, la
+/// vraie.
+pub fn menace(g: &GameState, p: PlayerId) -> Option<(f32, f32, f32)> {
+    let ps = g.player(p);
+    let runechants = g
+        .permanents
+        .iter()
+        .filter(|&&o| g.obj(o).controller == p && g.def(o).name == "Runechant")
+        .count() as i32;
+    if runechants == 0 {
+        return None;
+    }
+    let mut attaque: i32 = -1;
+    for &o in ps.hand.iter().chain(ps.arsenal.iter()) {
+        let d = g.def(o);
+        if d.is_attack_card() {
+            attaque = attaque.max(d.power.unwrap_or(0) as i32);
+        }
+    }
+    for &w in &ps.weapons {
+        if g.def(w).activated.iter().any(|a| a.attack) {
+            attaque = attaque.max(g.power(w).max(0) as i32);
+        }
+    }
+    if attaque < 0 {
+        return None;
+    }
+    let q = p.opponent();
+    let qs = g.player(q);
+    // Barrière : la plus petite valeur d'une source (coût d'un Runechant).
+    let mut cout_barriere = 0u32;
+    for o in std::iter::once(qs.hero)
+        .chain(qs.weapons.iter().copied())
+        .chain(qs.equipment())
+        .chain(
+            g.permanents
+                .iter()
+                .copied()
+                .filter(|&o| g.obj(o).controller == q),
+        )
+    {
+        let ab = g.prevention_values(o).0 as u32;
+        if ab > 0 && (cout_barriere == 0 || ab < cout_barriere) {
+            cout_barriere = ab;
+        }
+    }
+    let mut blocage_fixe: i32 = qs.equipment().map(|e| g.defense(e).max(0) as i32).sum();
+    if let Some(a) = qs.arsenal {
+        let d = g.def(a);
+        if d.types.has(Types::DEFENSE_REACTION) {
+            blocage_fixe += d.defense.unwrap_or(0) as i32;
+        }
+    }
+    // (défense, pitch) des cartes de la main (12 au plus).
+    let cartes: Vec<(i32, i32)> = qs
+        .hand
+        .iter()
+        .take(12)
+        .map(|&o| {
+            let d = g.def(o);
+            (d.defense.unwrap_or(0) as i32, d.pitch.unwrap_or(0) as i32)
+        })
+        .collect();
+    let absorbe = |ressources: i32| -> i32 {
+        if cout_barriere == 0 {
+            0
+        } else {
+            (ressources / cout_barriere as i32).min(runechants)
+        }
+    };
+    let mut passe = i32::MAX;
+    for masque in 0u32..(1 << cartes.len()) {
+        let (mut bloc, mut ress) = (blocage_fixe, qs.resource_points as i32);
+        for (i, &(d, r)) in cartes.iter().enumerate() {
+            if masque & (1 << i) != 0 {
+                bloc += d;
+            } else {
+                ress += r;
+            }
+        }
+        let degats = (attaque - bloc).max(0) + runechants - absorbe(ress);
+        passe = passe.min(degats);
+    }
+    let vie = qs.life.max(1) as f32;
+    // Tout ce que la défense peut empêcher (chaque carte à son meilleur usage).
+    let mut empeche = blocage_fixe.min(attaque);
+    let mut ress = qs.resource_points as i32;
+    for &(d, r) in &cartes {
+        if cout_barriere > 0 && r >= d {
+            ress += r;
+        } else {
+            empeche += d;
+        }
+    }
+    empeche = empeche.min(attaque) + absorbe(ress);
+    let pression = (runechants + attaque) as f32 / (vie + empeche as f32);
+    Some((passe as f32, vie, pression))
+}
 
 /// Une caractéristique d'un joueur.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -216,6 +349,16 @@ pub fn caracteristiques(g: &GameState, p: PlayerId, f: &mut impl FnMut(Carac, f3
     gen(14, defense);
     gen(15, reactions);
     gen(16, ressources);
+    if let Some((passe, vie, pression)) = menace(g, p) {
+        let k = if g.turn_player == p {
+            MENACE
+        } else {
+            MENACE + 3
+        };
+        gen(k, passe.min(vie));
+        gen(k + 1, (passe >= vie) as u8 as f32);
+        gen(k + 2, pression.min(2.0));
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -425,7 +568,13 @@ impl Apprentissage {
     /// Vrai pour les caractéristiques du contenu de la main (ajoutées à la
     /// 3e génération).
     pub fn est_contenu_de_la_main(c: Carac) -> bool {
-        matches!(c, Carac::EnMain(_)) || matches!(c, Carac::Generique(k) if k >= 12)
+        matches!(c, Carac::EnMain(_))
+            || matches!(c, Carac::Generique(k) if (12..MENACE).contains(&k))
+    }
+
+    /// Vrai pour les caractéristiques de la menace de létal ([`menace`]).
+    pub fn est_menace(c: Carac) -> bool {
+        matches!(c, Carac::Generique(k) if k >= MENACE)
     }
 
     pub fn fusionner(&mut self, o: &Apprentissage) {
