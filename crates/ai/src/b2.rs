@@ -108,6 +108,15 @@ pub struct ReglagesB2 {
     /// Essai (option `u1`) : dans les parties simulées, B1 accumule les
     /// Runechants (voir `b1::Reglages::accumuler_runechants`).
     pub accumuler_runechants: bool,
+    /// Voir plusieurs tours d'avance (option `g`) : dans les parties
+    /// simulées, pendant les `guide_tours` premiers tours (celui en cours
+    /// compris), les décisions des **deux** joueurs sont prises par un petit
+    /// B3 ([`ReglagesB2::guide_iterations`] itérations, ses propres parties
+    /// simulées jouées par B1) au lieu de B1 ; ensuite B1 reprend. 0 : B1
+    /// partout (B3 ordinaire).
+    pub guide_tours: u32,
+    /// Itérations du petit B3 qui guide les parties simulées (option `k`).
+    pub guide_iterations: u32,
 }
 
 impl Default for ReglagesB2 {
@@ -127,6 +136,8 @@ impl Default for ReglagesB2 {
             tours_defense: None,
             sans_passe_debut: false,
             accumuler_runechants: false,
+            guide_tours: 0,
+            guide_iterations: 20,
         }
     }
 }
@@ -171,7 +182,7 @@ impl ReglagesB2 {
     /// parties simulées jusqu'à la fin, `r0.01` (bonus par tour d'une
     /// victoire rapide ; `r0` : aucun), `d600` (défense par ensembles avec
     /// 600 parties simulées, voir [`crate::defense`] ; `d0` : une carte à la
-    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées ; mesuré le 2026-12-04 : neutre), `h8` (parties
+    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées ; mesuré le 2026-12-04 : neutre), `g2` (parties simulées guidées par un petit B3 pendant 2 tours, voir [`ReglagesB2::guide_tours`]), `k20` (itérations de ce petit B3), `h8` (parties
     /// simulées de la défense par ensembles arrêtées après 8 tours ; `h0` :
     /// jusqu'à la fin).
     /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`, `300d600`.
@@ -198,7 +209,7 @@ impl ReglagesB2 {
             reste = &reste[1..];
             match c {
                 'a' => r.politique = Politique::Aleatoire,
-                't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' | 'h' | 'n' | 'u' => {
+                't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' | 'h' | 'n' | 'u' | 'g' | 'k' => {
                     let (n, l) = nombre(reste);
                     reste = &reste[l..];
                     match c {
@@ -214,6 +225,8 @@ impl ReglagesB2 {
                         'h' => r.tours_defense = Some(Some(n.parse().ok()?).filter(|&t| t > 0)),
                         'n' => r.sans_passe_debut = n.parse::<u8>().ok()? > 0,
                         'u' => r.accumuler_runechants = n.parse::<u8>().ok()? > 0,
+                        'g' => r.guide_tours = n.parse().ok()?,
+                        'k' => r.guide_iterations = n.parse().ok().filter(|&k| k > 0)?,
                         _ => r.exploration = n.parse().ok()?,
                     }
                 }
@@ -272,6 +285,9 @@ pub struct IsmctsAgent {
     impasse: Impasse,
     /// Défense par ensembles : le bloc choisi pour le maillon en cours.
     pub(crate) plan_defense: Option<crate::defense::PlanDefense>,
+    /// Le petit B3 qui guide les parties simulées (option `g`), créé à la
+    /// première utilisation.
+    guide: Option<Box<IsmctsAgent>>,
 }
 
 impl IsmctsAgent {
@@ -296,7 +312,32 @@ impl IsmctsAgent {
             racine_exclue: None,
             impasse: Impasse::default(),
             plan_defense: None,
+            guide: None,
         }
+    }
+
+    /// Le petit B3 qui guide les parties simulées : B3 avec
+    /// `guide_iterations` itérations, sans guide lui-même.
+    fn guide(&mut self) -> &mut IsmctsAgent {
+        if self.guide.is_none() {
+            let k = self.reglages.guide_iterations.max(1);
+            let r = ReglagesB2 {
+                iterations: k,
+                duree_max: None,
+                modele: Some(self.reglages.modele.unwrap_or_else(Modele::par_defaut)),
+                defense_ensembles: if self.reglages.defense_ensembles > 0 {
+                    k.saturating_mul(2)
+                } else {
+                    0
+                },
+                tours_defense: None,
+                guide_tours: 0,
+                ..self.reglages
+            };
+            let graine = self.rng.next_u64();
+            self.guide = Some(Box::new(IsmctsAgent::avec(graine, r)));
+        }
+        self.guide.as_mut().expect("guide créé")
     }
 
     /// Une itération : un monde imaginé, une descente, une partie simulée.
@@ -394,6 +435,9 @@ impl IsmctsAgent {
             }
             let i = if d.options.len() == 1 {
                 0
+            } else if g.turn < tour0 + self.reglages.guide_tours {
+                let d = d.clone();
+                self.guide().choose(g, &d)
             } else {
                 match self.reglages.politique {
                     Politique::Heuristique => self.b1.choose(g, d),
