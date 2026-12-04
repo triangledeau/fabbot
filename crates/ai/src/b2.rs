@@ -171,7 +171,7 @@ impl ReglagesB2 {
     /// parties simulées jusqu'à la fin, `r0.01` (bonus par tour d'une
     /// victoire rapide ; `r0` : aucun), `d600` (défense par ensembles avec
     /// 600 parties simulées, voir [`crate::defense`] ; `d0` : une carte à la
-    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées), `h8` (parties
+    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées ; mesuré le 2026-12-04 : neutre), `h8` (parties
     /// simulées de la défense par ensembles arrêtées après 8 tours ; `h0` :
     /// jusqu'à la fin).
     /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`, `300d600`.

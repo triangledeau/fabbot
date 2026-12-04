@@ -321,11 +321,13 @@ options trop proches. Interdire ce passe : neutre (−5 Elo) ; poids du deck à
 l'adversaire peut absorber), à réapprendre. Outil `fab-sim --bin passes` ;
 journal `docs/journal/2026-12-03-passes-de-b3.md`.
 
-**Florian accumule ses Runechants (2026-12-04, EN COURS, branche
-`claude/project-thread-whq9uf`)** : caractéristiques « menace de létal » dans
-la note de B3 (`fab_ai::b3::menace`, poids 0 dans `data/b3/evaluation.txt` :
-B3 inchangé tant qu'elles ne sont pas apprises) et B1 qui accumule (option
-`u1` de B3, bot `b1u`). Point de reprise et chiffres :
+**Florian accumule ses Runechants (2026-12-04, en cours)** :
+caractéristiques « menace de létal » dans la note de B3
+(`fab_ai::b3::menace`, poids 0 dans `data/b3/evaluation.txt` : B3
+inchangé) et B1 qui accumule (option `u1` de B3, bot `b1u`). Aucun essai ne
+bat B3 avec certitude (menace apprise sur 4 000 parties : +10 Elo, −14 à
++34 ; `u1` : 0 Elo). L'auto-jeu de nuit apprend maintenant la menace ; nuit
+`florian-u1` ajoutée. Point de reprise :
 `docs/journal/2026-12-04-florian-runechants.md`.
 
 **Défense de B3 par ensembles (2026-12-02)** : B3 choisit tout son bloc

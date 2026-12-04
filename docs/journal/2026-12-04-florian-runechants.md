@@ -46,12 +46,57 @@ contre elle (une carte adverse sert soit à bloquer, soit à payer AB).
 
 Poids et journaux : `/mnt/project-files/florian-runechants/` (hors dépôt).
 
+### Florian seul (Florian change de bot, adversaire `b3:menace40`)
+
+24 parties contre chacun des 9 autres decks (216 parties, ± 7 points à
+95 %), deux séries de graines :
+
+| Bot de Florian | Graine 11 | Graine 12 |
+|---|---|---|
+| `b3` (poids actuels) | 51,4 % | 54,1 % |
+| `b3:menace40` | 40,2 % | 42,1 % |
+| `b3-300u1:menace40` | 51,4 % | 51,4 % |
+| `b3-300u1` (poids actuels) | — | 54,6 % |
+| `b3-300t2:menace40` (simulations de 2 tours) | 36,5 % | — |
+| `b3-300t1:menace40` (simulations de 1 tour) | 20,3 % | — |
+
+Lecture :
+- les poids appris sur 4 000 parties jouent moins bien Florian que les
+  poids actuels (appris sur 11 200 parties puis par les nuits) : le petit
+  apprentissage est en cause, pas la menace (avec / sans menace sur les
+  mêmes parties : +10 Elo) ;
+- avec ces poids, les simulations qui accumulent (`u1`) rendent +10 points
+  à Florian ; avec les poids actuels (menace à 0), `u1` ne change rien ;
+- raccourcir les simulations est nettement pire.
+
+Aucun essai ne bat B3 actuel avec certitude : **B3 ne change pas**.
+
+## Ce qui est fusionné, et la nuit
+
+Le code est neutre pour B3 tant que les poids de la menace valent 0
+(vérifié : `--tournoi --bots b3 b3 --games 1 --seed 5`, sortie identique
+octet pour octet avant et après). Il est fusionné pour que l'auto-jeu de
+nuit (`nuit-b3`, 20 000 parties) apprenne les poids de la menace sur
+beaucoup plus de parties ; le nouveau champion n'est gardé que s'il gagne
+son duel avec certitude. Nouveau travail de nuit `florian-u1` (section
+[mesurer] de `tools/nuit/travaux.txt`) : `b3-300u1` contre `b3`, les deux
+avec le champion.
+
 ## Point de reprise
 
-En cours : variantes ciblées sur Florian (Florian seul change de bot,
-adversaire `b3:menace40`, 24 parties contre chacun des 9 autres decks) :
-`u1`, simulations raccourcies `t2` et `t1` (la note juge alors la position
-juste après le tour de Florian), B3 actuel.
+1. Lire `resultats\b3\historique.md` et `resultats\nuit\<date>\resume.md`
+   sur la Surface : le candidat a-t-il appris des poids de menace non nuls,
+   et gagné son duel ? Résultat de `florian-u1` (ligne Florian de la
+   matrice).
+2. Si la menace apprise sur 20 000 parties joue mieux Florian : la faire
+   entrer dans `data/b3/evaluation.txt` (PR), puis mesurer `u1` avec.
+3. Pistes si rien ne bouge : apprendre les poids sur des parties où Florian
+   accumule (`--bots b3-100u1 b3-100`) pour que la note voie des positions
+   de létal ; la recherche de B3 ne regarde qu'un coup puis laisse B1 jouer
+   4 tours : un plan « accumuler puis tuer » sur plusieurs tours lui
+   échappe (voir le bot `plan`).
 
-Commande type :
-`fab-sim --decks florian ira --bots b3-300t1:poids.txt b3:poids.txt --games 24 --threads 4`
+Commande Florian seul :
+`fab-sim --decks florian ira --bots b3-300u1 b3 --games 24 --threads 4`
+(attention : dans le miroir Florian–Florian, la ligne « Victoires » cite
+deux fois Florian).

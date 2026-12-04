@@ -44,6 +44,11 @@ puzzles-plan | epreuve-a | --parties 162 --budget 1000000 --seed 1 --teste plan
 #     ≈ 1 h sur la Surface (à mesurer ; 2 h 40 pour 40 parties sur les 4
 #     threads du conteneur de Claude).
 regret-blocs-b3 | epreuve-b | --blocs --parties 40 --une-sur 6 --mondes 40 --simulation b3-30 --seed 1
+# 5d. Florian accumule ses Runechants (docs\journal\2026-12-04-florian-runechants.md) :
+#     B3 dont les parties simulées accumulent les Runechants (option u1)
+#     contre B3, les deux avec les poids du champion des nuits (qui peut
+#     avoir appris la « menace de létal »). 16 parties par paire de decks.
+florian-u1 | fab-sim | --tournoi --bots b3-300u1:resultats\b3\champion.txt b3:resultats\b3\champion.txt --games 16 --check --seed 9
 # 6. Matrice B3 contre B3 (20 parties par paire de decks, ± 22 points par
 #    case, ≈ 45 min ; 100 par paire ne tenait pas dans la nuit du 2/12) :
 #    en dernier. Elle donne aussi la vitesse de la Surface (ligne « Durée »).
