@@ -121,16 +121,48 @@ pub const GENERIQUES: [&str; 35] = [
     "jouer × étape de réaction",
 ];
 
+/// Index des caractéristiques génériques (dans le code d'une caractéristique).
+mod gen {
+    pub const G_CHOIX_DE_B1: u32 = 16; // choix de B1
+    pub const G_VALEUR_DE_PITCH: u32 = 17; // valeur de pitch
+    pub const G_COUT: u32 = 18; // coût
+    pub const G_PUISSANCE: u32 = 19; // puissance
+    pub const G_DEFENSE: u32 = 20; // défense
+    pub const G_CARTE_D_ATTAQUE: u32 = 21; // carte d'attaque
+    pub const G_GO_AGAIN: u32 = 22; // go again
+    pub const G_REACTION_DE_DEFENSE: u32 = 23; // réaction de défense
+    pub const G_REACTION_D_ATTAQUE: u32 = 24; // réaction d'attaque
+    pub const G_INSTANT: u32 = 25; // instant
+    pub const G_ACTION_SANS_ATTAQUE: u32 = 26; // action sans attaque
+    pub const G_DEPUIS_L_ARSENAL: u32 = 27; // depuis l'arsenal
+    pub const G_OBJET_DE_L_ARENE: u32 = 28; // objet de l'arène
+    pub const G_ADVERSE: u32 = 29; // adverse
+    pub const G_A_MOI: u32 = 30; // à moi
+    pub const G_NUMERO: u32 = 31; // numéro
+    pub const G_PASSER_POINTS_D_ACTION: u32 = 32; // passer × points d'action
+    pub const G_PASSER_RESSOURCES_FLOTTANTES: u32 = 33; // passer × ressources flottantes
+    pub const G_PASSER_CARTES_EN_MAIN: u32 = 34; // passer × cartes en main
+    pub const G_PASSER_MON_TOUR: u32 = 35; // passer × mon tour
+    pub const G_PASSER_COMBAT_OUVERT: u32 = 36; // passer × combat ouvert
+    pub const G_PASSER_VIE_10: u32 = 37; // passer × vie / 10
+    pub const G_PASSER_VIE_ADVERSE_10: u32 = 38; // passer × vie adverse / 10
+    pub const G_PASSER_OPTIONS: u32 = 39; // passer × options
+    pub const G_PASSER_ARSENAL_OCCUPE: u32 = 40; // passer × arsenal occupé
+    pub const G_DEFENSE_UTILE: u32 = 41; // défense utile
+    pub const G_DEFENSE_EN_TROP: u32 = 42; // défense en trop
+    pub const G_DEFENDRE_VIE_SOUS_10: u32 = 43; // défendre × vie sous 10
+    pub const G_PASSER_DEGATS_RESTANTS: u32 = 44; // passer × dégâts restants
+    pub const G_PASSER_DEGATS_MORTELS: u32 = 45; // passer × dégâts mortels
+    pub const G_PITCH_EN_TROP: u32 = 46; // pitch en trop
+    pub const G_PITCH_SUFFISANT: u32 = 47; // pitch suffisant
+    pub const G_PAYABLE_SANS_PITCHER: u32 = 48; // payable sans pitcher
+    pub const G_ATTAQUE_MORTELLE: u32 = 49; // attaque mortelle
+    pub const G_JOUER_ETAPE_DE_REACTION: u32 = 50; // jouer × étape de réaction
+}
+use gen::*;
+
 /// Nombre total de caractéristiques génériques par type de décision.
 pub const NB_GEN: usize = TYPES_OPTION.len() + GENERIQUES.len();
-
-fn g(nom: &str) -> u32 {
-    let i = GENERIQUES
-        .iter()
-        .position(|n| *n == nom)
-        .expect("caractéristique connue");
-    (TYPES_OPTION.len() + i) as u32
-}
 
 pub fn index_type_decision(k: DecisionKind) -> u8 {
     use DecisionKind::*;
@@ -254,57 +286,37 @@ pub fn caracteristiques_options(
         let typ = index_type_option(c);
         f(i, gen(typ as u32), 1.0);
         if i == b1 {
-            f(i, gen(g("choix de B1")), 1.0);
+            f(i, gen(G_CHOIX_DE_B1), 1.0);
         }
         match c {
             Choice::Pass => {
-                f(
-                    i,
-                    gen(g("passer × points d'action")),
-                    v.points_d_action() as f32,
-                );
-                f(
-                    i,
-                    gen(g("passer × ressources flottantes")),
-                    flottantes as f32,
-                );
-                f(
-                    i,
-                    gen(g("passer × cartes en main")),
-                    v.ma_main().len() as f32,
-                );
+                f(i, gen(G_PASSER_POINTS_D_ACTION), v.points_d_action() as f32);
+                f(i, gen(G_PASSER_RESSOURCES_FLOTTANTES), flottantes as f32);
+                f(i, gen(G_PASSER_CARTES_EN_MAIN), v.ma_main().len() as f32);
                 if v.mon_tour() {
-                    f(i, gen(g("passer × mon tour")), 1.0);
+                    f(i, gen(G_PASSER_MON_TOUR), 1.0);
                 }
                 if v.combat_ouvert() {
-                    f(i, gen(g("passer × combat ouvert")), 1.0);
+                    f(i, gen(G_PASSER_COMBAT_OUVERT), 1.0);
                 }
-                f(i, gen(g("passer × vie / 10")), v.vie(moi) as f32 / 10.0);
-                f(
-                    i,
-                    gen(g("passer × vie adverse / 10")),
-                    v.vie(adv) as f32 / 10.0,
-                );
-                f(i, gen(g("passer × options")), d.options.len() as f32);
+                f(i, gen(G_PASSER_VIE_10), v.vie(moi) as f32 / 10.0);
+                f(i, gen(G_PASSER_VIE_ADVERSE_10), v.vie(adv) as f32 / 10.0);
+                f(i, gen(G_PASSER_OPTIONS), d.options.len() as f32);
                 if gs.player(moi).arsenal.is_some() {
-                    f(i, gen(g("passer × arsenal occupé")), 1.0);
+                    f(i, gen(G_PASSER_ARSENAL_OCCUPE), 1.0);
                 }
                 if let Some(r) = restant {
-                    f(i, gen(g("passer × dégâts restants")), r as f32);
+                    f(i, gen(G_PASSER_DEGATS_RESTANTS), r as f32);
                     if r >= v.vie(moi) {
-                        f(i, gen(g("passer × dégâts mortels")), 1.0);
+                        f(i, gen(G_PASSER_DEGATS_MORTELS), 1.0);
                     }
                 }
             }
             Choice::Player(p) | Choice::Target(Target::Player(p)) | Choice::Zone(p, _) => {
-                f(
-                    i,
-                    gen(if p == moi { g("à moi") } else { g("adverse") }),
-                    1.0,
-                );
+                f(i, gen(if p == moi { G_A_MOI } else { G_ADVERSE }), 1.0);
             }
             Choice::Number(n) | Choice::Mode(n) | Choice::Trigger(n) => {
-                f(i, gen(g("numéro")), n as f32);
+                f(i, gen(G_NUMERO), n as f32);
             }
             _ => {}
         }
@@ -315,42 +327,42 @@ pub fn caracteristiques_options(
         let carte = v.carte(o);
         let obj = gs.obj(o);
         f(i, code_carte(kind, typ, obj.card), 1.0);
-        f(i, gen(g("valeur de pitch")), carte.pitch_value() as f32);
+        f(i, gen(G_VALEUR_DE_PITCH), carte.pitch_value() as f32);
         let attaque = carte.is_attack_card();
         let puissance = if attaque || matches!(obj.zone, Zone::Weapon) {
             v.puissance(o).max(0)
         } else {
             0
         };
-        f(i, gen(g("puissance")), puissance as f32);
-        f(i, gen(g("défense")), v.defense(o).max(0) as f32);
+        f(i, gen(G_PUISSANCE), puissance as f32);
+        f(i, gen(G_DEFENSE), v.defense(o).max(0) as f32);
         if attaque {
-            f(i, gen(g("carte d'attaque")), 1.0);
+            f(i, gen(G_CARTE_D_ATTAQUE), 1.0);
         }
         if v.mots_cles(o).has(Keywords::GO_AGAIN) {
-            f(i, gen(g("go again")), 1.0);
+            f(i, gen(G_GO_AGAIN), 1.0);
         }
         if carte.types.has(Types::DEFENSE_REACTION) {
-            f(i, gen(g("réaction de défense")), 1.0);
+            f(i, gen(G_REACTION_DE_DEFENSE), 1.0);
         }
         if carte.types.has(Types::ATTACK_REACTION) {
-            f(i, gen(g("réaction d'attaque")), 1.0);
+            f(i, gen(G_REACTION_D_ATTAQUE), 1.0);
         }
         if carte.types.has(Types::INSTANT) {
-            f(i, gen(g("instant")), 1.0);
+            f(i, gen(G_INSTANT), 1.0);
         }
         if carte.is_action() && !attaque {
-            f(i, gen(g("action sans attaque")), 1.0);
+            f(i, gen(G_ACTION_SANS_ATTAQUE), 1.0);
         }
         match obj.zone {
-            Zone::Arsenal => f(i, gen(g("depuis l'arsenal")), 1.0),
+            Zone::Arsenal => f(i, gen(G_DEPUIS_L_ARSENAL), 1.0),
             Zone::Hand | Zone::Deck | Zone::Pitch | Zone::Graveyard | Zone::Banished => {}
-            _ => f(i, gen(g("objet de l'arène")), 1.0),
+            _ => f(i, gen(G_OBJET_DE_L_ARENE), 1.0),
         }
         if obj.controller != moi {
-            f(i, gen(g("adverse")), 1.0);
+            f(i, gen(G_ADVERSE), 1.0);
         } else if matches!(c, Choice::Target(_) | Choice::Object(_)) {
-            f(i, gen(g("à moi")), 1.0);
+            f(i, gen(G_A_MOI), 1.0);
         }
         match c {
             Choice::Play(_) | Choice::Activate(..) => {
@@ -358,32 +370,32 @@ pub fn caracteristiques_options(
                     Choice::Activate(_, k) => v.cout_activation(o, k),
                     _ => v.cout(o),
                 };
-                f(i, gen(g("coût")), cout as f32);
+                f(i, gen(G_COUT), cout as f32);
                 if cout <= flottantes {
-                    f(i, gen(g("payable sans pitcher")), 1.0);
+                    f(i, gen(G_PAYABLE_SANS_PITCHER), 1.0);
                 }
                 if puissance as i32 >= v.vie(adv) {
-                    f(i, gen(g("attaque mortelle")), 1.0);
+                    f(i, gen(G_ATTAQUE_MORTELLE), 1.0);
                 }
                 if reaction {
-                    f(i, gen(g("jouer × étape de réaction")), 1.0);
+                    f(i, gen(G_JOUER_ETAPE_DE_REACTION), 1.0);
                 }
             }
             Choice::Defend(_) => {
                 let def = v.defense(o).max(0) as i32;
                 let r = restant.unwrap_or(0);
-                f(i, gen(g("défense utile")), def.min(r) as f32);
-                f(i, gen(g("défense en trop")), (def - r).max(0) as f32);
+                f(i, gen(G_DEFENSE_UTILE), def.min(r) as f32);
+                f(i, gen(G_DEFENSE_EN_TROP), (def - r).max(0) as f32);
                 if v.vie(moi) <= 10 {
-                    f(i, gen(g("défendre × vie sous 10")), 1.0);
+                    f(i, gen(G_DEFENDRE_VIE_SOUS_10), 1.0);
                 }
             }
             Choice::Pitch(_) => {
                 let p = carte.pitch_value() as i32;
                 let reste = reste_a_payer.unwrap_or(1) as i32;
-                f(i, gen(g("pitch en trop")), (p - reste).max(0) as f32);
+                f(i, gen(G_PITCH_EN_TROP), (p - reste).max(0) as f32);
                 if p >= reste {
-                    f(i, gen(g("pitch suffisant")), 1.0);
+                    f(i, gen(G_PITCH_SUFFISANT), 1.0);
                 }
             }
             _ => {}
@@ -448,7 +460,8 @@ impl ModeleImitation {
             self.poids.iter().map(|(k, v)| (k.as_str(), *v)).collect();
         let mut p = PoidsImitation {
             generique: vec![0.0; 16 * 256],
-            cartes: HashMap::new(),
+            cartes: vec![0.0; 256 * db.len()],
+            nb_cartes: db.len(),
         };
         for kind in 0..16u8 {
             for k in 0..NB_GEN as u32 {
@@ -481,7 +494,7 @@ impl ModeleImitation {
                 continue;
             };
             for &c in par_carte.get(carte).map(|v| v.as_slice()).unwrap_or(&[]) {
-                p.cartes.insert(code_carte(kind as u8, typ as u8, c), w);
+                p.cartes[(kind * 16 + typ) * db.len() + c.0 as usize] = w;
             }
         }
         p
@@ -492,13 +505,19 @@ impl ModeleImitation {
 #[derive(Clone, Debug)]
 pub struct PoidsImitation {
     generique: Vec<f32>,
-    cartes: HashMap<u32, f32>,
+    /// Par (type de décision × 16 + type d'option) × nombre de cartes + carte.
+    cartes: Vec<f32>,
+    nb_cartes: usize,
 }
 
 impl PoidsImitation {
     pub fn poids(&self, code: u32) -> f32 {
         if code >> 31 == 1 {
-            self.cartes.get(&code).copied().unwrap_or(0.0)
+            let ligne = (code >> 22 & 0xFF) as usize;
+            self.cartes
+                .get(ligne * self.nb_cartes + (code & 0xFFFF) as usize)
+                .copied()
+                .unwrap_or(0.0)
         } else {
             self.generique.get(code as usize).copied().unwrap_or(0.0)
         }
@@ -744,7 +763,7 @@ pub fn apprendre(exemples: &[Exemple], epoques: usize, pas: f64, lambda: f64) ->
     let n = codes.len();
     let mut w = vec![0.0f64; n];
     for (j, &c) in codes.iter().enumerate() {
-        if c >> 31 == 0 && (c & 0xFF) == g("choix de B1") {
+        if c >> 31 == 0 && (c & 0xFF) == G_CHOIX_DE_B1 {
             w[j] = 1.0;
         }
     }
@@ -854,4 +873,16 @@ pub fn ecrire_modele(db: &CardDb, poids: &[(u32, f64)], entete: &str) -> String 
         s.push_str(&format!("{nom} = {w:+.4}\n"));
     }
     s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn les_index_des_caracteristiques_suivent_la_liste() {
+        assert_eq!(G_CHOIX_DE_B1 as usize, TYPES_OPTION.len());
+        assert_eq!(G_JOUER_ETAPE_DE_REACTION as usize, NB_GEN - 1);
+        assert_eq!(GENERIQUES[(G_PITCH_EN_TROP - 16) as usize], "pitch en trop");
+    }
 }
