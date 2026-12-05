@@ -19,9 +19,9 @@
 //!
 //! Les poids sont écrits par **nom** dans un fichier texte lisible
 //! (`data/imitation/politique.txt`), comme ceux de B3 : une ligne
-//! `type de décision | caractéristique = poids`. Le fichier par défaut
-//! donne le poids 1 à « choix de B1 » et 0 au reste : la politique par
-//! défaut joue exactement comme B1.
+//! `type de décision | caractéristique = poids`. Un type de décision
+//! absent du fichier est joué comme B1 ; un fichier qui ne donne que
+//! « choix de B1 = 1 » donne exactement B1.
 //!
 //! Information : comme B1, la politique ne lit la partie qu'à travers une
 //! [`Vue`] (l'information de son joueur).
@@ -469,6 +469,14 @@ impl ModeleImitation {
                 if let Some(&w) = par_nom.get(nom_code(db, code).as_str()) {
                     p.generique[code as usize] = w;
                 }
+            }
+        }
+        // Un type de décision absent du fichier (jamais vu à l'apprentissage) :
+        // la politique y joue comme B1.
+        for (kind, nom) in TYPES_DECISION.iter().enumerate() {
+            let prefixe = format!("{nom} | ");
+            if !self.poids.iter().any(|(k, _)| k.starts_with(&prefixe)) {
+                p.generique[code_generique(kind as u8, G_CHOIX_DE_B1) as usize] = 1.0;
             }
         }
         // Cartes : seulement les noms présents dans le fichier.

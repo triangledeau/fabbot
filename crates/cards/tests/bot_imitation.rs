@@ -28,9 +28,12 @@ fn partie_reelle(db: &Arc<fab_engine::CardDb>, a: usize, b: usize, graine: u64) 
 }
 
 #[test]
-fn la_politique_par_defaut_joue_exactement_comme_b1() {
+fn une_politique_reduite_au_choix_de_b1_joue_exactement_comme_b1() {
     let db = Arc::new(real::build());
-    let mut bi = creer_agent("bi", 1).expect("bot bi");
+    // Fichier vide : chaque type de décision est joué comme B1.
+    let m: &'static ModeleImitation =
+        Box::leak(Box::new(ModeleImitation::lire("# vide\n").unwrap()));
+    let mut bi = ImitationAgent::new(m, HeuristicAgent::new());
     let mut b1 = HeuristicAgent::new();
     for (a, b) in [(0, 1), (2, 5), (4, 7)] {
         let mut g = partie_reelle(&db, a, b, 7 + a as u64);
@@ -43,6 +46,14 @@ fn la_politique_par_defaut_joue_exactement_comme_b1() {
             assert!(n < 20_000);
         }
     }
+}
+
+#[test]
+fn le_fichier_de_la_politique_se_lit_et_connait_les_types_de_decision() {
+    let m = ModeleImitation::par_defaut();
+    assert!(m.poids.iter().any(|(k, _)| k == "priorité | choix de B1"));
+    assert!(m.poids.iter().any(|(k, _)| k == "défense | choix de B1"));
+    assert!(creer_agent("bi", 1).is_some());
 }
 
 #[test]

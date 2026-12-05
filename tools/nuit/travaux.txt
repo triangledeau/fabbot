@@ -21,6 +21,12 @@
 #    Résultats : resultats\b3\historique.md et resultats\b3\champion.txt.
 #    Durée estimée sur la Surface : 2 h 30 à 3 h (à mesurer).
 auto-jeu-b3 | nuit-b3 | --apprentissage 200 --duel 16
+# 1b. Chantier 3 (docs\journal\2026-12-05-imitation-b3.md) : récolte des
+#     choix de B3 en auto-jeu (2 000 parties, graine = numéro du jour),
+#     pour réapprendre la politique qui imite B3. Fichier
+#     resultats\imitation\recolte-<graine>.bin (≈ 130 Mo par nuit).
+#     ≈ 20 à 30 min sur la Surface (à mesurer).
+recolte-imitation | imitation | --recolter --parties 20 --sortie resultats\imitation\
 
 [mesurer]
 # 2. Contrôle des règles : 1 000 parties B1 contre B1 par paire, vérifiées.
@@ -60,6 +66,13 @@ plusieurs-tours | fab-sim | --tournoi --bots b3-300w32 b3 --games 8 --check --se
 #     5e (56,5 %) pour 8 fois moins de calcul : le gain de 5e ne compte que
 #     s'il dépasse nettement celui-ci. ≈ 30 min sur la Surface.
 temoin-calcul | fab-sim | --tournoi --bots b3-1000 b3 --games 8 --check --seed 11
+# 5g. Chantier 3 : B3 dont les parties simulées sont jouées par la
+#     politique qui imite B3 (option i1, data\imitation\politique.txt)
+#     contre B3. Dans le conteneur : +26 Elo (+2 à +50) sur 800 parties,
+#     pour moins de calcul que B3 à 500 itérations (+4 Elo, -20 à +28).
+#     16 parties par paire (1 600 parties), puis le témoin à calcul égal.
+imitation-i1 | fab-sim | --tournoi --bots b3-300i1 b3 --games 16 --check --seed 41
+temoin-imitation | fab-sim | --tournoi --bots b3-500 b3 --games 16 --check --seed 41
 # 6. Matrice B3 contre B3 (20 parties par paire de decks, ± 22 points par
 #    case, ≈ 45 min ; 100 par paire ne tenait pas dans la nuit du 2/12) :
 #    en dernier. Elle donne aussi la vitesse de la Surface (ligne « Durée »).
