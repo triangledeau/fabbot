@@ -572,6 +572,9 @@ pub struct Exemple {
     pub b1: u16,
     /// (option, code, valeur).
     pub caracs: Vec<(u16, u32, f32)>,
+    /// Options aussi justes que `choisi` (vide : seulement `choisi`). Voir
+    /// [`regrouper_defenses`].
+    pub acceptables: Vec<u16>,
 }
 
 impl Exemple {
@@ -585,7 +588,26 @@ impl Exemple {
             choisi: choisi as u16,
             b1: b1 as u16,
             caracs,
+            acceptables: Vec::new(),
         }
+    }
+
+    /// L'option `o` est-elle un bon choix (celui du bot imité ou un choix
+    /// équivalent) ?
+    pub fn juste(&self, o: usize) -> bool {
+        if self.acceptables.is_empty() {
+            o == self.choisi as usize
+        } else {
+            self.acceptables.contains(&(o as u16))
+        }
+    }
+
+    /// Code de la carte de l'option `o` pour une décision de défense.
+    fn carte_defendue(&self, o: u16) -> Option<u32> {
+        self.caracs
+            .iter()
+            .find(|&&(i, c, _)| i == o && c >> 31 == 1 && (c >> 22 & 0xF) == 6)
+            .map(|&(_, c, _)| c)
     }
 
     /// Écriture binaire (petit-boutiste) : kind, nb, choisi, b1, n, puis n ×
@@ -634,7 +656,57 @@ impl Exemple {
             choisi,
             b1,
             caracs,
+            acceptables: Vec::new(),
         })
+    }
+}
+
+/// Défense : B3 choisit tout son bloc d'un coup puis le déclare carte par
+/// carte, dans un ordre sans importance. Pour chaque décision d'une suite de
+/// défenses (les exemples d'un joueur dans l'ordre, une suite se termine
+/// par « passer »), toute carte du bloc pas encore déclarée est un bon
+/// choix ; « passer » seulement quand le bloc est complet.
+pub fn regrouper_defenses(exemples: &mut [Exemple]) {
+    let defense = index_type_decision(DecisionKind::Defend);
+    let mut debut = 0;
+    let mut i = 0;
+    while i < exemples.len() {
+        if exemples[i].kind != defense {
+            debut = i + 1;
+            i += 1;
+            continue;
+        }
+        let e = &exemples[i];
+        let fin_de_suite = e.carte_defendue(e.choisi).is_none();
+        if fin_de_suite {
+            let suite = &mut exemples[debut..=i];
+            let bloc: Vec<u32> = suite
+                .iter()
+                .filter_map(|e| e.carte_defendue(e.choisi))
+                .collect();
+            for k in 0..suite.len() {
+                let mut reste = bloc.clone();
+                for e in &suite[..k] {
+                    if let Some(c) = e.carte_defendue(e.choisi) {
+                        if let Some(j) = reste.iter().position(|&r| r == c) {
+                            reste.swap_remove(j);
+                        }
+                    }
+                }
+                if reste.is_empty() {
+                    continue;
+                }
+                let e = &mut suite[k];
+                e.acceptables = (0..e.nb_options)
+                    .filter(|&o| e.carte_defendue(o).is_some_and(|c| reste.contains(&c)))
+                    .collect();
+                if !e.acceptables.contains(&e.choisi) {
+                    e.acceptables.push(e.choisi);
+                }
+            }
+            debut = i + 1;
+        }
+        i += 1;
     }
 }
 
@@ -699,10 +771,17 @@ pub fn apprendre(exemples: &[Exemple], epoques: usize, pas: f64, lambda: f64) ->
             for x in s.iter_mut() {
                 *x /= z;
             }
-            // Gradient de −log p(choisi) : Σ (p_o − [o = choisi]) x.
+            // Gradient de −log Σ_{a juste} p_a : Σ (p_o − q_o) x, avec
+            // q_o = p_o / Σ_{a juste} p_a pour une option juste, 0 sinon.
+            let pj: f64 = (0..s.len()).filter(|&o| e.juste(o)).map(|o| s[o]).sum();
             for &(o, c, x) in &e.caracs {
                 let j = idx[&c];
-                let mut gr = (s[o as usize] - if o == e.choisi { 1.0 } else { 0.0 }) * x as f64;
+                let q = if e.juste(o as usize) {
+                    s[o as usize] / pj
+                } else {
+                    0.0
+                };
+                let mut gr = (s[o as usize] - q) * x as f64;
                 gr += reg * w[j];
                 g2[j] += gr * gr;
                 w[j] -= pas * gr / g2[j].sqrt();
@@ -740,12 +819,16 @@ pub fn mesurer(exemples: &[Exemple], poids: &[(u32, f64)]) -> Vec<(u64, f64, u64
         }
         let m = s.iter().cloned().fold(f64::MIN, f64::max);
         let z: f64 = s.iter().map(|x| (x - m).exp()).sum();
-        let perte = -(s[e.choisi as usize] - m - z.ln());
+        let pj: f64 = (0..s.len())
+            .filter(|&o| e.juste(o))
+            .map(|o| (s[o] - m).exp())
+            .sum();
+        let perte = -(pj / z).ln();
         for k in [e.kind as usize, 16] {
             r[k].0 += 1;
             r[k].1 += perte;
-            r[k].2 += (best == e.choisi as usize) as u64;
-            r[k].3 += (e.b1 == e.choisi) as u64;
+            r[k].2 += e.juste(best) as u64;
+            r[k].3 += e.juste(e.b1 as usize) as u64;
         }
     }
     r

@@ -253,6 +253,19 @@ fn lire_recolte(db: &CardDb, chemin: &str) -> Vec<(u32, Exemple)> {
         });
         v.push((partie, e));
     }
+    // Défenses : regrouper les suites, partie par partie (les exemples d'une
+    // partie sont écrits d'un bloc, joueur par joueur).
+    let mut debut = 0;
+    for i in 1..=v.len() {
+        if i == v.len() || v[i].0 != v[debut].0 {
+            let mut bloc: Vec<Exemple> = v[debut..i].iter().map(|(_, e)| e.clone()).collect();
+            imitation::regrouper_defenses(&mut bloc);
+            for (k, e) in bloc.into_iter().enumerate() {
+                v[debut + k].1 = e;
+            }
+            debut = i;
+        }
+    }
     v
 }
 

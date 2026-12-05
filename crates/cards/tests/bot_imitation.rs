@@ -138,3 +138,29 @@ fn les_codes_separent_cartes_et_caracteristiques_generiques() {
     assert_eq!(c & 0xFFFF, 42);
     assert_eq!(code_generique(k, 3) >> 31, 0);
 }
+
+#[test]
+fn en_defense_toute_carte_du_bloc_pas_encore_declaree_est_un_bon_choix() {
+    use fab_ai::imitation::regrouper_defenses;
+    let k = index_type_decision(fab_engine::DecisionKind::Defend);
+    // Options : 0 passer, 1 carte A, 2 carte B, 3 carte C.
+    let carte = |o: u16, c: u16| (o, code_carte(k, 6, fab_engine::CardId(c)), 1.0);
+    let ex = |options: &[(u16, u16)], choisi: u16| Exemple {
+        kind: k,
+        nb_options: options.len() as u16 + 1,
+        choisi,
+        b1: 0,
+        caracs: options.iter().map(|&(o, c)| carte(o, c)).collect(),
+        acceptables: Vec::new(),
+    };
+    // B3 déclare B puis A, puis passe (bloc {A, B}).
+    let mut v = vec![
+        ex(&[(1, 10), (2, 11), (3, 12)], 2),
+        ex(&[(1, 10), (2, 12)], 1),
+        ex(&[(1, 12)], 0),
+    ];
+    regrouper_defenses(&mut v);
+    assert!(v[0].juste(1) && v[0].juste(2) && !v[0].juste(3) && !v[0].juste(0));
+    assert!(v[1].juste(1) && !v[1].juste(2) && !v[1].juste(0));
+    assert!(v[2].juste(0) && !v[2].juste(1));
+}
