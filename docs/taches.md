@@ -14,6 +14,7 @@ retire en finissant.
 | 2026-12-03 | Claude | `claude/project-thread-whq9uf` | B3 / Florian : accumuler les Runechants (menace de létal dans la note de B3, B1 qui accumule dans les parties simulées), réapprentissage et mesure | `crates/ai/src/b3.rs`, `b1.rs`, `b2.rs`, `vue.rs`, `crates/sim/src/main.rs`, `data/b3/` |
 | 2026-12-04 | Claude | `claude/project-thread-2nd9xq` | B3 : voir plusieurs tours d'avance (parties simulées guidées par un petit B3 au lieu de B1), mesure contre B3 | `crates/ai/src/b2.rs` (option `g`), `docs/bots.md`, `tools/nuit*` (liste de travaux) |
 | 2026-12-05 | Claude | `claude/project-thread-tt09xc` | Chantier 3 : politique apprise qui imite B3 (remplace B1 dans les parties simulées), apprentissage et mesure contre B3 | `crates/ai/src/imitation.rs` (nouveau), quelques lignes dans `b2.rs` et `lib.rs`, `crates/sim/src/bin/imitation.rs` (nouveau), `data/imitation/`, `docs/bots.md` |
+| 2026-12-05 | Claude | `claude/project-thread-65qsm0` | Angles neufs pour B3 : diagnostic, essai « racine appariée » (options comparées dans les mêmes mondes, élimination par moitiés), mesure contre B3 | `crates/ai/src/b2.rs` (option `x`), `docs/bots.md`, `docs/journal/` |
 | 2026-11-29 | Claude (compte Android) | `claude/lucid-keller-v2bhgx` | Appli Android, jalon 4 : tous les écrans écrits ; attend l'essai d'Antoine sur le téléphone et ses retours (brief : `docs/android.md`) | `crates/android/`, `android/`, `docs/android.md`, `docs/android/` |
 
 ## Découpage conseillé des prochaines tâches
