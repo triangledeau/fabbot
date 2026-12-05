@@ -9,6 +9,14 @@
 //!         --parties 4 [--bot b3] [--seed 1] [--threads N]
 //!         --sortie resultats/imitation/recolte-1.bin
 //!
+//! Sans `--seed`, la graine est le numéro du jour (une nuit = des parties
+//! nouvelles) ; si `--sortie` est un dossier, le fichier s'appelle
+//! `recolte-<graine>.bin`.
+//!
+//! Sans `--seed`, la graine est le numéro du jour (une nuit = des parties
+//! nouvelles) ; si `--sortie` est un dossier, le fichier s'appelle
+//! `recolte-<graine>.bin`.
+//!
 //! Le fichier est écrit au fil des parties (une partie interrompue est
 //! perdue, les autres restent) ; `--parties` est le nombre de parties par
 //! paire de decks.
@@ -68,12 +76,27 @@ fn entete(db: &CardDb) -> Vec<u8> {
 fn recolter(o: &Options) {
     let parties = o.nombre("--parties", 2);
     let bot = o.texte("--bot").unwrap_or("b3").to_string();
-    let seed0 = o.nombre("--seed", 1);
+    // Sans --seed : le numéro du jour, pour récolter des parties nouvelles
+    // chaque nuit.
+    let jour = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(1, |d| d.as_secs() / 86_400);
+    let seed0 = o.nombre("--seed", jour);
     let threads = o.threads();
+    // Un dossier (se termine par / ou \, ou existe déjà) : fichier
+    // recolte-<graine>.bin dedans.
     let sortie = o
         .texte("--sortie")
-        .expect("--sortie fichier.bin")
-        .to_string();
+        .expect("--sortie fichier.bin ou dossier");
+    let dossier = sortie.ends_with('/') || sortie.ends_with('\\');
+    let sortie = if dossier || std::path::Path::new(sortie).is_dir() {
+        std::path::Path::new(sortie)
+            .join(format!("recolte-{seed0}.bin"))
+            .to_string_lossy()
+            .into_owned()
+    } else {
+        sortie.to_string()
+    };
     let db = Arc::new(real::build());
     let table = table_side(&db);
     let decks = lire_decks(&db, o.texte("--decks"));
