@@ -443,6 +443,36 @@ Gain apparié de regret, position par position (823 positions communes) :
 **0,33 ± 0,11 point par bloc**. Épreuve : `epreuve-b --blocs` (voir
 `docs/epreuves.md`).
 
+### Racine appariée et mains probables (2026-12-05, essais)
+
+Deux options de B3, **pas encore par défaut** (journal :
+`docs/journal/2026-12-05-racine-appariee.md`).
+
+**Racine appariée (`x1`, `b3-300x1`)** : B3 ordinaire essaie une option
+par monde imaginé (formule UCB) ; deux options sont donc jugées dans des
+mondes différents, et le hasard du monde (main adverse, pioches) brouille
+la comparaison. Avec `x1`, toutes les options de la décision sont jouées
+**dans les mêmes mondes, avec le même hasard**, puis éliminées par moitiés
+(comme la défense par ensembles). Même nombre de parties simulées
+(≈ 8 % de temps en plus : plus de copies de la partie).
+
+| Essai (400 parties chacun, 10 decks) | Score | Elo (95 %) |
+|---|---|---|
+| `b3-300x1` contre `b3`, graine 11 | 54,9 % | +34 (+0 à +68) |
+| idem, graine 12 | 54,1 % | +29 (−5 à +63) |
+| `b3-300x1` contre `b3-330` (témoin à calcul égal ou plus), graine 13 | 58,5 % | +60 (+26 à +95) |
+| **les 1 200 parties** | **55,8 %** | **≈ +41 (≈ +21 à +61)** |
+
+**Mains probables (`y1`, `b3-300y1`)** : le bot suit les cartes que
+l'adversaire **garde en main pendant tout son tour** (même objet, CR 3.0.9)
+et, dans ses mondes imaginés, tire ces cartes et son arsenal face cachée
+avec des poids appris (`data/mains/poids.txt`, outil
+`cargo run --release -p fab-sim --bin mains-probables -- --bot b3 --parties 4`) :
+les cartes gardées sont surtout des bleues et des réactions de défense,
+l'arsenal surtout des réactions d'attaque. Résultat : 50,2 % et 50,9 %
+(800 parties, ≈ +4 Elo) : **aucun gain mesurable**, option laissée en
+place pour des essais plus fins (lecture des blocs et des passes).
+
 ## La phase de side (étape 6)
 
 Avant chaque partie, chaque joueur choisit son équipement et les 40 cartes

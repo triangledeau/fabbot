@@ -43,7 +43,7 @@
 //! réelle.
 
 use crate::b3::{Evaluation, Modele};
-use crate::determinisation::determiniser;
+use crate::determinisation::determiniser_avec;
 use crate::impasse::{Impasse, NULLE};
 use crate::{Agent, HeuristicAgent, RandomAgent};
 use fab_engine::{
@@ -135,6 +135,18 @@ pub struct ReglagesB2 {
     /// (comparaison par paires, monde par monde) ; 0 : meilleure moyenne
     /// sans condition (mesuré le 2026-12-04 : 46,5 % contre B3).
     pub verif_z: f32,
+    /// Racine appariée (option `x1`) : au lieu de la formule UCB (un monde
+    /// neuf par itération), les options de la décision présente sont
+    /// comparées **dans les mêmes mondes** imaginés, avec le même hasard,
+    /// et éliminées par moitiés (« successive halving »), comme la défense
+    /// par ensembles ([`crate::defense`]). Même budget : `iterations`
+    /// parties simulées. Seulement avec un nombre d'itérations (pas une
+    /// durée), et pas pour la défense par ensembles.
+    pub racine_appariee: bool,
+    /// Mains probables (option `y1`, voir [`crate::mains_probables`]) : les
+    /// cartes que l'adversaire a gardées en main et son arsenal face cachée
+    /// sont imaginés avec ces poids ; `None` : tirage uniforme.
+    pub mains: Option<&'static crate::mains_probables::Poids>,
 }
 
 impl Default for ReglagesB2 {
@@ -159,6 +171,8 @@ impl Default for ReglagesB2 {
             verif_mondes: 0,
             verif_options: 3,
             verif_z: 2.0,
+            racine_appariee: false,
+            mains: None,
         }
     }
 }
@@ -203,7 +217,7 @@ impl ReglagesB2 {
     /// parties simulées jusqu'à la fin, `r0.01` (bonus par tour d'une
     /// victoire rapide ; `r0` : aucun), `d600` (défense par ensembles avec
     /// 600 parties simulées, voir [`crate::defense`] ; `d0` : une carte à la
-    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées ; mesuré le 2026-12-04 : neutre), `g2` (parties simulées guidées par un petit B3 pendant 2 tours, voir [`ReglagesB2::guide_tours`]), `k20` (itérations de ce petit B3), `w24` (vérification guidée des meilleures options dans 24 mondes, voir [`ReglagesB2::verif_mondes`]), `q3` (nombre d'options vérifiées), `z2` (écart exigé pour changer d'avis, en erreurs-types), `h8` (parties
+    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées ; mesuré le 2026-12-04 : neutre), `g2` (parties simulées guidées par un petit B3 pendant 2 tours, voir [`ReglagesB2::guide_tours`]), `k20` (itérations de ce petit B3), `w24` (vérification guidée des meilleures options dans 24 mondes, voir [`ReglagesB2::verif_mondes`]), `q3` (nombre d'options vérifiées), `z2` (écart exigé pour changer d'avis, en erreurs-types), `x1` (racine appariée, voir [`ReglagesB2::racine_appariee`]), `y1` (mains probables, voir [`ReglagesB2::mains`]), `h8` (parties
     /// simulées de la défense par ensembles arrêtées après 8 tours ; `h0` :
     /// jusqu'à la fin).
     /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`, `300d600`.
@@ -231,7 +245,7 @@ impl ReglagesB2 {
             match c {
                 'a' => r.politique = Politique::Aleatoire,
                 't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' | 'h' | 'n' | 'u' | 'g' | 'k' | 'w'
-                | 'q' => {
+                | 'q' | 'z' | 'x' | 'y' => {
                     let (n, l) = nombre(reste);
                     reste = &reste[l..];
                     match c {
@@ -251,6 +265,11 @@ impl ReglagesB2 {
                         'k' => r.guide_iterations = n.parse().ok().filter(|&k| k > 0)?,
                         'w' => r.verif_mondes = n.parse().ok()?,
                         'z' => r.verif_z = n.parse().ok()?,
+                        'x' => r.racine_appariee = n.parse::<u8>().ok()? > 0,
+                        'y' => {
+                            r.mains = (n.parse::<u8>().ok()? > 0)
+                                .then(crate::mains_probables::Poids::par_defaut)
+                        }
                         'q' => r.verif_options = n.parse().ok().filter(|&q| q > 1)?,
                         _ => r.exploration = n.parse().ok()?,
                     }
@@ -320,6 +339,8 @@ pub struct IsmctsAgent {
     /// changé le choix de la recherche ordinaire.
     pub verifications: u64,
     pub changements: u64,
+    /// Mains probables : le suivi de la main adverse dans la vraie partie.
+    suivi: crate::mains_probables::Suivi,
 }
 
 impl IsmctsAgent {
@@ -348,6 +369,7 @@ impl IsmctsAgent {
             guidage: reglages.guide_tours > 0 && reglages.verif_mondes == 0,
             verifications: 0,
             changements: 0,
+            suivi: Default::default(),
         }
     }
 
@@ -389,7 +411,7 @@ impl IsmctsAgent {
         let mut tampon = Vec::new();
         self.guidage = true;
         for ligne in resultats.iter_mut() {
-            let monde = determiniser(state, moi, &mut self.rng);
+            let monde = self.monde(state, moi);
             let graine = self.rng.next_u64();
             let tour0 = monde.turn;
             for (j, &(_, k)) in ordre.iter().enumerate() {
@@ -454,6 +476,7 @@ impl IsmctsAgent {
                 tours_defense: None,
                 guide_tours: 0,
                 verif_mondes: 0,
+                mains: None,
                 ..self.reglages
             };
             let graine = self.rng.next_u64();
@@ -464,7 +487,7 @@ impl IsmctsAgent {
 
     /// Une itération : un monde imaginé, une descente, une partie simulée.
     fn iteration(&mut self, racine: &GameState, moi: PlayerId, cles: &mut Vec<(u64, usize)>) {
-        let mut g = determiniser(racine, moi, &mut self.rng);
+        let mut g = self.monde(racine, moi);
         let tour0 = g.turn;
         let mut chemin: Vec<u32> = Vec::with_capacity(32);
         chemin.push(0);
@@ -532,8 +555,18 @@ impl IsmctsAgent {
         self.iterations_faites += 1;
     }
 
-    pub(crate) fn rng_mut(&mut self) -> &mut Rng {
-        &mut self.rng
+    /// Un monde imaginé (voir [`crate::determinisation`]) ; avec les mains
+    /// probables, les cartes gardées par l'adversaire sont tirées avec les
+    /// poids appris.
+    pub(crate) fn monde(&mut self, state: &GameState, moi: PlayerId) -> GameState {
+        match self.reglages.mains {
+            Some(p) => {
+                let poids = crate::mains_probables::poids_indexes(p, &state.db);
+                let gardees = self.suivi.gardees(state, moi);
+                determiniser_avec(state, moi, &mut self.rng, Some((&gardees, &poids)))
+            }
+            None => determiniser_avec(state, moi, &mut self.rng, None),
+        }
     }
 
     /// Finit la partie avec la politique ; renvoie le résultat pour le joueur 0.
@@ -606,6 +639,9 @@ impl Agent for IsmctsAgent {
     }
 
     fn choose(&mut self, state: &GameState, decision: &Decision) -> usize {
+        if self.reglages.mains.is_some() {
+            self.suivi.observer(state, decision.player);
+        }
         if decision.options.len() <= 1 {
             return 0;
         }
@@ -669,7 +705,15 @@ impl IsmctsAgent {
         let debut = Instant::now();
         let moi = decision.player;
         let mut tampon = Vec::new();
-        for k in 0..self.reglages.iterations.max(1) {
+        let appariee = self.reglages.racine_appariee && self.reglages.duree_max.is_none();
+        if appariee {
+            self.racine_par_elimination(state, moi, cles);
+        }
+        for k in 0..if appariee {
+            0
+        } else {
+            self.reglages.iterations.max(1)
+        } {
             if let Some(max) = self.reglages.duree_max {
                 // Mesurer l'heure coûte peu, mais pas rien : toutes les 8 itérations.
                 if k % 8 == 0 && debut.elapsed() >= max {
@@ -700,6 +744,75 @@ pub struct StatOption {
 }
 
 impl IsmctsAgent {
+    /// Racine appariée (voir [`ReglagesB2::racine_appariee`]) : élimination
+    /// successive des options de la racine, toutes jouées dans les mêmes
+    /// mondes avec le même hasard. Les résultats sont rangés dans l'arbre
+    /// (enfants de la racine) : l'option gardée jusqu'au bout est la plus
+    /// visitée, et à égalité (dernière manche) la meilleure moyenne, ce que
+    /// choisit [`meilleure_option`].
+    fn racine_par_elimination(&mut self, state: &GameState, moi: PlayerId, cles: &[(u64, usize)]) {
+        let mut restants: Vec<u64> = cles
+            .iter()
+            .map(|&(k, _)| k)
+            .filter(|&k| self.racine_exclue != Some(k))
+            .collect();
+        let n = restants.len();
+        if n == 0 {
+            return;
+        }
+        let mut gains = vec![0.0f32; cles.len()];
+        let mut essais = vec![0u32; cles.len()];
+        let position = |k: u64| cles.iter().position(|&(c, _)| c == k).expect("clé");
+        let manches = (usize::BITS - (n.max(2) - 1).leading_zeros()).max(1);
+        let par_manche = (self.reglages.iterations / manches).max(1);
+        let mut tampon = Vec::new();
+        while restants.len() > 1 {
+            let mondes = (par_manche / restants.len() as u32).max(2);
+            for _ in 0..mondes {
+                let monde = self.monde(state, moi);
+                let graine = self.rng.next_u64();
+                let tour0 = monde.turn;
+                for &k in &restants {
+                    let mut g = monde.clone();
+                    g.rng = Rng::new(graine);
+                    let Some(d) = g.pending.as_ref() else { break };
+                    options_par_cle(&g, d, &mut tampon);
+                    let Some(&(_, i)) = tampon.iter().find(|&&(c, _)| c == k) else {
+                        continue;
+                    };
+                    let _ = g.apply(i);
+                    let r = self.simuler(&mut g, tour0);
+                    let j = position(k);
+                    gains[j] += if moi.0 == 0 { r } else { 1.0 - r };
+                    essais[j] += 1;
+                    self.iterations_faites += 1;
+                }
+            }
+            let moyenne = |k: u64| {
+                let j = position(k);
+                gains[j] / essais[j].max(1) as f32
+            };
+            restants.sort_by(|&a, &b| moyenne(b).total_cmp(&moyenne(a)));
+            restants.truncate(restants.len().div_ceil(2).min(restants.len() - 1).max(1));
+        }
+        // Le gagnant reçoit une visite de plus : il est le plus visité.
+        let gagnant = position(restants[0]);
+        essais[gagnant] += 1;
+        gains[gagnant] += gains[gagnant] / (essais[gagnant] - 1).max(1) as f32;
+        for (j, &(k, _)) in cles.iter().enumerate() {
+            if essais[j] == 0 {
+                continue;
+            }
+            let e = self.arbre.len() as u32;
+            let mut noeud = Noeud::new(k, moi.0);
+            noeud.visites = essais[j];
+            noeud.disponible = essais[j];
+            noeud.gains = gains[j];
+            self.arbre.push(noeud);
+            self.arbre[0].enfants.push(e);
+        }
+    }
+
     /// Prépare une nouvelle recherche sur `state` : arbre vide, évaluation
     /// de B3 rangée pour la base de cartes de la partie. Sert à la recherche
     /// découpée en morceaux du niveau réfléchi ([`crate::reflechi`]) ;

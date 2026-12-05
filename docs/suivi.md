@@ -289,6 +289,18 @@ précédent si l'épée a quitté ce maillon (notes de Mastery Pack Warrior).
 
 ## Prochaine tâche
 
+**Angles neufs pour B3 (2026-12-05, branche
+`claude/project-thread-65qsm0`)** : option `x1` (« racine appariée » :
+les options d'une décision comparées dans les mêmes mondes imaginés,
+élimination par moitiés, même calcul) : **55,8 % sur 1 200 parties contre
+B3 (≈ +41 Elo, +21 à +61)**, dont 58,5 % contre un B3 qui calcule 10 % de
+plus. Pas encore par défaut : à confirmer la nuit (`racine-appariee`,
+`racine-appariee-1000`) puis à décider avec Antoine. Option `y1` (mains
+probables : cartes gardées par l'adversaire tirées avec des poids
+appris) : 50,5 % sur 800 parties, rien de mesurable. Autres angles
+(note plus riche, fins de partie exactes sur 2 tours, ouvertures par
+matchup) et point de reprise : `docs/journal/2026-12-05-racine-appariee.md`.
+
 **Voir plusieurs tours d'avance (2026-12-04, en cours, branche
 `claude/project-thread-2nd9xq`)** : dans les parties simulées de B3, les
 deux joueurs sont joués par B1 ; B3 s'imagine donc jouer comme B1 dans les

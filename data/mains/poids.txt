@@ -1,0 +1,207 @@
+# Poids des mains probables (crates/ai/src/mains_probables.rs).
+# carte	gardée	arsenal : combien de fois plus souvent que le hasard.
+Aethersling (red)	0.532	1.727
+Agile Windup (yellow)	0.411	0.170
+Amplify the Arknight (blue)	3.555	1.252
+Amplify the Arknight (red)	0.569	2.498
+Arcane Polarity (red)	0.249	0.100
+Arcane Seeds // Life (red)	0.428	0.131
+Arcane Twining (blue)	0.677	0.231
+Arcanic Shockwave (red)	0.336	0.324
+Art of Desire: Body (red)	0.765	0.689
+Aspect of Tiger: Body (red)	1.005	1.622
+Autumn's Touch (blue)	4.193	1.798
+Autumn's Touch (red)	1.560	2.533
+Autumn's Touch (yellow)	2.194	1.236
+Billowing Mirage (red)	0.472	3.800
+Bite (red)	0.395	0.539
+Bittering Thorns (red)	1.196	0.372
+Blaze Headlong (red)	0.960	0.893
+Blessing of Qi (red)	1.079	0.335
+Bluster Buff (red)	0.273	1.756
+Boneyard Marauder (red)	1.000	0.468
+Boulder Drop (blue)	0.726	0.153
+Boulder Drop (red)	0.602	1.012
+Brutal Assault (blue)	0.991	1.887
+Buckling Blow (blue)	0.429	2.939
+Burn Up // Shock (red)	0.451	0.112
+Chest Puff (red)	0.261	0.752
+Chokeslam (blue)	0.662	0.117
+Chokeslam (red)	0.556	0.429
+Chorus of Rotwood (red)	0.408	9.150
+Clash of Agility (blue)	0.665	0.644
+Clash of Might (blue)	0.601	1.092
+Clash of Mountains (blue)	0.731	1.926
+Clash of Vigor (blue)	0.634	0.503
+Cleave the Heavens (blue)	1.080	0.849
+Cleave the Heavens (red)	0.451	0.254
+Colors of Aria (red)	2.336	3.758
+Concoct Disorder (red)	0.397	0.291
+Consuming Strength (yellow)	0.876	0.309
+Countdown to Extinction (red)	0.808	1.123
+Crash and Bash (red)	2.049	0.625
+Crush Confidence (red)	0.779	0.912
+Cut n' Carve (blue)	0.786	0.140
+Dam the Shadowake (red)	2.523	0.456
+Deadwood Rumbler (blue)	1.171	0.444
+Debilitate (blue)	0.544	0.538
+Debilitate (red)	1.111	1.014
+Disable (blue)	0.944	0.825
+Display of Craftsmanship (blue)	0.943	1.770
+Display of Craftsmanship (red)	0.648	1.584
+Double Trouble (red)	1.094	0.429
+Dread Screamer (blue)	1.535	1.171
+Dread Screamer (red)	2.000	2.692
+Dread Screamer (yellow)	1.235	0.209
+Dunebreaker Cenipai (red)	1.125	0.739
+Dustup (red)	1.198	0.949
+Edict of Steel (blue)	0.906	0.100
+Edict of Steel (red)	0.480	0.392
+Edict of Steel (yellow)	0.458	0.173
+Electrostatic Discharge (red)	0.485	0.216
+Endless Maw (red)	0.448	3.128
+Engulfing Shadows (yellow)	1.287	0.682
+Entwine Lightning (red)	1.763	0.908
+Essence of Ancestry: Body (red)	0.801	0.551
+Fatal Engagement (blue)	0.710	0.953
+Fault Line (red)	0.786	0.566
+Feasting Shadowbeast (red)	0.529	0.836
+Feeding Frenzy (red)	0.836	0.529
+Feign Vengeance (blue)	1.123	0.100
+Felling Swing (blue)	1.458	0.100
+Felling Swing (red)	0.678	0.205
+Felling Swing (yellow)	1.481	0.108
+Flatten the Field (blue)	0.662	0.250
+Flying Kick (blue)	0.837	0.656
+Flying Kick (red)	0.336	4.521
+Frost Spike (blue)	0.539	0.193
+Frosting (blue)	0.356	0.162
+Fruits of the Forest (blue)	0.841	0.100
+Fruits of the Forest (yellow)	0.298	0.555
+Fyendal's Fighting Spirit (blue)	1.463	0.400
+Fyendal's Fighting Spirit (red)	0.369	1.692
+Goremass Summoning (blue)	0.574	0.283
+Graveling Growl (red)	1.165	2.245
+Graveling Growl (yellow)	0.334	0.957
+Growl (red)	0.604	0.458
+Harness Lightning (red)	0.855	0.633
+Harvest Season (red)	0.575	0.338
+Hit and Run (blue)	1.006	0.106
+Humble (red)	0.253	1.467
+Hurl (red)	1.029	1.094
+Ice Bolt (blue)	0.704	0.556
+Ice Bolt (red)	0.414	0.696
+Ice Eternal (blue)	0.688	0.174
+Infect (red)	0.759	1.022
+Invoke Azvolai (red)	1.494	0.662
+Invoke Cromai (red)	0.762	0.775
+Invoke Kyloria (red)	0.758	0.613
+Invoke Miragai (red)	0.960	1.298
+Invoke Nekria (red)	1.106	0.410
+Invoke Ouvia (red)	1.538	1.520
+Invoke Themai (red)	1.466	0.958
+Invoke Yendurai (red)	0.640	0.728
+Ironsong Response (blue)	1.309	0.336
+Ironsong Response (red)	1.259	0.963
+Jack Be Quick (red)	0.901	0.743
+Lair of the Spider (red)	1.118	1.853
+Lay Low (yellow)	1.110	2.121
+Legacy of Ikaru (blue)	0.515	0.133
+Lightning Surge (red)	0.308	2.121
+Look Tuff (red)	0.415	0.863
+Macho Grande (blue)	0.703	0.822
+Mark of the Black Widow (red)	0.508	1.822
+Mark of the Funnel Web (red)	0.645	0.558
+Mark the Prey (red)	0.648	0.293
+Night's Embrace (blue)	0.510	0.168
+Nimblism (red)	0.661	0.207
+Oasis Respite (red)	0.342	0.145
+Oath of the Arknight (blue)	2.940	0.156
+On the Horizon (red)	2.629	2.094
+Orb-Weaver Spinneret (red)	1.052	0.283
+Outed (red)	2.504	1.702
+Overpower (blue)	0.754	0.429
+Overpower (red)	0.909	7.302
+Passing Mirage (blue)	0.972	0.555
+Path of Same Ends (red)	2.538	1.191
+Photon Splicing (blue)	0.588	0.129
+Pick Up the Point (red)	1.509	0.185
+Pouncing Qi (blue)	1.657	0.230
+Pouncing Qi (red)	0.788	0.694
+Public Bounty (red)	1.071	0.331
+Pummel (red)	1.372	5.547
+Pursue to the Edge of Oblivion (red)	0.445	0.660
+Pursue to the Pits of Despair (red)	0.574	0.328
+Pyroglyphic Protection (blue)	0.524	0.515
+Qi Unleashed (blue)	1.127	0.185
+Quick Succession (yellow)	0.590	0.233
+Raging Onslaught (blue)	2.115	0.191
+Rake the Embers (red)	0.694	1.073
+Ravenous Rabble (red)	0.597	0.704
+Razor Reflex (red)	0.693	1.137
+Razor's Edge (red)	0.630	3.125
+Read the Runes (red)	0.581	1.364
+Reaper's Call (blue)	0.611	0.142
+Reduce to Runechant (blue)	4.000	0.601
+Reduce to Runechant (red)	1.567	2.191
+Reduce to Runechant (yellow)	2.551	0.756
+Relentless Pursuit (blue)	0.785	0.471
+Rootbound Carapace (red)	1.637	1.290
+Rootbound Carapace (yellow)	2.210	0.154
+Runeblood Incantation (red)	0.709	0.478
+Rush of Power (red)	1.013	0.453
+Sand Cover (red)	0.700	0.406
+Scar for a Scar (red)	0.631	0.798
+Second Strike (red)	0.859	1.186
+Seek Vengeance (blue)	1.449	0.530
+Seek Vengeance (red)	0.485	1.793
+Sharp Incline (blue)	0.934	0.107
+Sharp Incline (red)	0.396	0.476
+Sharpen Steel (blue)	1.655	0.108
+Sharpen Steel (red)	0.815	0.265
+Shove Off (blue)	0.748	0.211
+Shred (blue)	0.516	0.690
+Shred (red)	1.242	1.080
+Sift (blue)	1.117	0.203
+Sigil of Silphidae (blue)	3.057	0.382
+Sigil of Voltaris (blue)	0.306	0.132
+Sirens of Safe Harbor (blue)	0.882	1.019
+Sirens of Safe Harbor (red)	0.226	1.850
+Sirens of Safe Harbor (yellow)	0.631	1.209
+Sizzle (red)	0.275	0.250
+Smashback Alehorn (blue)	0.867	0.638
+Snatch (red)	0.926	0.326
+Soul Harvest (blue)	1.129	1.549
+Stains of the Redback (red)	1.177	2.276
+Static Shock (red)	0.749	0.762
+Staunch Response (red)	0.765	0.488
+Steelblade Shunt (blue)	2.594	0.178
+Steelblade Shunt (red)	0.778	0.608
+Steelblade Shunt (yellow)	1.012	0.460
+Stinging Sprite (blue)	0.667	0.587
+Stinging Sprite (red)	0.531	0.712
+Stir the Aetherwinds (blue)	0.948	0.500
+Sweeping Blow (red)	1.175	2.515
+Swordmaster's Path (blue)	1.071	0.200
+Swordmaster's Path (red)	0.645	0.111
+Test of Agility (red)	3.853	0.204
+Test of Vigor (red)	1.316	3.957
+The Suspense is Killing Me (blue)	0.410	0.169
+Thunder Quake (blue)	0.468	0.649
+Thunk (blue)	1.271	0.239
+Tiger Eye Reflex (yellow)	1.847	1.955
+Timekeeper's Whim (blue)	0.894	0.232
+Timesnap Potion (blue)	0.916	0.222
+Turn to Mindfire (red)	0.624	3.331
+Untamed (red)	0.345	0.262
+Vigorous Smashup (blue)	1.286	0.271
+Vigorous Smashup (red)	0.584	0.358
+Vigorous Smashup (yellow)	0.503	0.225
+Visionary of Orbits (red)	0.542	1.044
+Voltbound Duality (blue)	1.078	0.177
+Voltic Bolt (blue)	1.253	0.691
+Voltic Bolt (red)	0.592	1.857
+Weave Lightning (red)	0.415	0.504
+Winter's Bite (blue)	0.348	0.189
+Wounded Bull (red)	0.374	0.949
+Wrecker Romp (blue)	0.361	0.118
