@@ -122,7 +122,7 @@ fn recolter(o: &Options) {
                     }
                 }
                 let fin = finies.fetch_add(1, Ordering::Relaxed) + 1;
-                if fin % 50 == 0 || fin == total {
+                if fin.is_multiple_of(50) || fin == total {
                     println!(
                         "  {fin}/{total} parties, {} décisions, {:.0} s",
                         exemples.load(Ordering::Relaxed),
