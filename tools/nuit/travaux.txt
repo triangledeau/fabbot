@@ -66,7 +66,16 @@ plusieurs-tours | fab-sim | --tournoi --bots b3-300w32 b3 --games 8 --check --se
 #     5e (56,5 %) pour 8 fois moins de calcul : le gain de 5e ne compte que
 #     s'il dépasse nettement celui-ci. ≈ 30 min sur la Surface.
 temoin-calcul | fab-sim | --tournoi --bots b3-1000 b3 --games 8 --check --seed 11
-# 5g. Chantier 3 : B3 dont les parties simulées sont jouées par la
+# 5g. Racine appariée (docs\journal\2026-12-05-racine-appariee.md) : les
+#     options de chaque décision comparées dans les mêmes mondes (option x1),
+#     contre un B3 qui calcule 10 % de plus (témoin). Dans le conteneur :
+#     55,8 % sur 1 200 parties. 10 parties par paire (1 000 parties,
+#     ≈ 45 min sur la Surface, à mesurer).
+racine-appariee | fab-sim | --tournoi --bots b3-300x1 b3-330 --games 10 --check --seed 21
+# 5h. Le même gain avec plus de calcul (niveau réfléchi) : b3-1000x1 contre
+#     b3-1000. 4 parties par paire (400 parties, ≈ 1 h 30, à mesurer).
+racine-appariee-1000 | fab-sim | --tournoi --bots b3-1000x1 b3-1000 --games 4 --check --seed 22
+# 5i. Chantier 3 : B3 dont les parties simulées sont jouées par la
 #     politique qui imite B3 (option i1, data\imitation\politique.txt)
 #     contre B3. Dans le conteneur : +26 Elo (+2 à +50) sur 800 parties,
 #     pour moins de calcul que B3 à 500 itérations (+4 Elo, -20 à +28).

@@ -80,6 +80,8 @@ le témoin (3,7 points, z ≈ 2,1) est à la limite de la marge d'erreur.
 3. Caractéristiques de priorité (attaquer ou passer, ordre des attaques) :
    c'est là que la politique copie encore B1.
 4. Imiter le niveau réfléchi plutôt que B3 (feuille de route).
+5. Essayer `i1` avec l'option `x1` (racine appariée, autre fil du
+   2026-12-05) : les deux changent des choses différentes.
 
 ## Point de reprise
 

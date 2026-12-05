@@ -21,6 +21,7 @@ pub mod determinisation;
 pub mod elo;
 pub mod imitation;
 pub mod impasse;
+pub mod mains_probables;
 pub mod plan_tour;
 pub mod reflechi;
 pub mod side;

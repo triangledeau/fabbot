@@ -30,6 +30,10 @@ path = "src/bin/nuit_b3.rs"
 name = "imitation"
 path = "src/bin/imitation.rs"
 
+[[bin]]
+name = "mains-probables"
+path = "src/bin/mains_probables.rs"
+
 [dependencies]
 fab-engine.workspace = true
 fab-ai.workspace = true
