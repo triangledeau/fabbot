@@ -65,7 +65,7 @@ impl Suivi {
         // Joueur du tour u : les tours alternent (les tours en plus sont
         // rares ; approximation).
         let joueur = |u: u32| {
-            if (g.turn - u) % 2 == 0 {
+            if (g.turn - u).is_multiple_of(2) {
                 g.turn_player
             } else {
                 g.turn_player.opponent()
@@ -233,10 +233,15 @@ impl Comptes {
     }
 }
 
+/// Poids par carte d'une base (gardée, arsenal), indexés par `CardId`.
+pub type PoidsIndexes = Vec<(f32, f32)>;
+
+/// Cache des poids indexés : (adresse des poids, adresse de la base).
+type Cache = HashMap<(usize, usize), std::sync::Arc<PoidsIndexes>>;
+
 /// Cache des poids indexés par base de cartes.
-pub(crate) fn poids_indexes(p: &'static Poids, db: &CardDb) -> std::sync::Arc<Vec<(f32, f32)>> {
-    static CACHE: OnceLock<Mutex<HashMap<(usize, usize), std::sync::Arc<Vec<(f32, f32)>>>>> =
-        OnceLock::new();
+pub(crate) fn poids_indexes(p: &'static Poids, db: &CardDb) -> std::sync::Arc<PoidsIndexes> {
+    static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
     let cle = (p as *const Poids as usize, db as *const CardDb as usize);
     let mut c = CACHE.get_or_init(Default::default).lock().expect("cache");
     c.entry(cle)

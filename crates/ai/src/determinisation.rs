@@ -42,6 +42,10 @@ pub fn determiniser(g: &GameState, moi: PlayerId, rng: &mut Rng) -> GameState {
     determiniser_avec(g, moi, rng, None)
 }
 
+/// Une lecture de la main adverse : ses cartes gardées (triées) et les
+/// poids par carte (gardée, arsenal).
+pub type Lecture<'a> = (&'a [ObjectId], &'a [(f32, f32)]);
+
 /// Comme [`determiniser`], avec une **lecture** de la main adverse (voir
 /// [`crate::mains_probables`]) : les cartes `gardees` de sa main et son
 /// arsenal face cachée sont tirés avec les poids `poids` (par carte :
@@ -50,7 +54,7 @@ pub fn determiniser_avec(
     g: &GameState,
     moi: PlayerId,
     rng: &mut Rng,
-    lecture: Option<(&[ObjectId], &[(f32, f32)])>,
+    lecture: Option<Lecture<'_>>,
 ) -> GameState {
     debug_assert!(
         g.pending.as_ref().is_none_or(|d| d.player == moi),
