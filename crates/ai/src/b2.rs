@@ -147,6 +147,11 @@ pub struct ReglagesB2 {
     /// cartes que l'adversaire a gardées en main et son arsenal face cachée
     /// sont imaginés avec ces poids ; `None` : tirage uniforme.
     pub mains: Option<&'static crate::mains_probables::Poids>,
+    /// Prudence (option `e0.3`, avec `x1` seulement) : la racine appariée
+    /// classe les options par (1 − e) × moyenne + e × moyenne de leurs 25 %
+    /// pires mondes (idée d'Antoine : tester contre les mains adverses les
+    /// plus défavorables, sans devenir paranoïaque) ; 0 : la moyenne seule.
+    pub prudence: f32,
 }
 
 impl Default for ReglagesB2 {
@@ -173,6 +178,7 @@ impl Default for ReglagesB2 {
             verif_z: 2.0,
             racine_appariee: false,
             mains: None,
+            prudence: 0.0,
         }
     }
 }
@@ -217,7 +223,7 @@ impl ReglagesB2 {
     /// parties simulées jusqu'à la fin, `r0.01` (bonus par tour d'une
     /// victoire rapide ; `r0` : aucun), `d600` (défense par ensembles avec
     /// 600 parties simulées, voir [`crate::defense`] ; `d0` : une carte à la
-    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées ; mesuré le 2026-12-04 : neutre), `g2` (parties simulées guidées par un petit B3 pendant 2 tours, voir [`ReglagesB2::guide_tours`]), `k20` (itérations de ce petit B3), `w24` (vérification guidée des meilleures options dans 24 mondes, voir [`ReglagesB2::verif_mondes`]), `q3` (nombre d'options vérifiées), `z2` (écart exigé pour changer d'avis, en erreurs-types), `x1` (racine appariée, voir [`ReglagesB2::racine_appariee`]), `y1` (mains probables, voir [`ReglagesB2::mains`]), `h8` (parties
+    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées ; mesuré le 2026-12-04 : neutre), `g2` (parties simulées guidées par un petit B3 pendant 2 tours, voir [`ReglagesB2::guide_tours`]), `k20` (itérations de ce petit B3), `w24` (vérification guidée des meilleures options dans 24 mondes, voir [`ReglagesB2::verif_mondes`]), `q3` (nombre d'options vérifiées), `z2` (écart exigé pour changer d'avis, en erreurs-types), `x1` (racine appariée, voir [`ReglagesB2::racine_appariee`]), `y1` (mains probables, voir [`ReglagesB2::mains`]), `e0.3` (prudence, voir [`ReglagesB2::prudence`]), `h8` (parties
     /// simulées de la défense par ensembles arrêtées après 8 tours ; `h0` :
     /// jusqu'à la fin).
     /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`, `300d600`.
@@ -245,7 +251,7 @@ impl ReglagesB2 {
             match c {
                 'a' => r.politique = Politique::Aleatoire,
                 't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' | 'h' | 'n' | 'u' | 'g' | 'k' | 'w'
-                | 'q' | 'z' | 'x' | 'y' => {
+                | 'q' | 'z' | 'x' | 'y' | 'e' => {
                     let (n, l) = nombre(reste);
                     reste = &reste[l..];
                     match c {
@@ -265,6 +271,7 @@ impl ReglagesB2 {
                         'k' => r.guide_iterations = n.parse().ok().filter(|&k| k > 0)?,
                         'w' => r.verif_mondes = n.parse().ok()?,
                         'z' => r.verif_z = n.parse().ok()?,
+                        'e' => r.prudence = n.parse::<f32>().ok()?.clamp(0.0, 1.0),
                         'x' => r.racine_appariee = n.parse::<u8>().ok()? > 0,
                         'y' => {
                             r.mains = (n.parse::<u8>().ok()? > 0)
@@ -762,6 +769,8 @@ impl IsmctsAgent {
         }
         let mut gains = vec![0.0f32; cles.len()];
         let mut essais = vec![0u32; cles.len()];
+        let mut resultats: Vec<Vec<f32>> = vec![Vec::new(); cles.len()];
+        let prudence = self.reglages.prudence;
         let position = |k: u64| cles.iter().position(|&(c, _)| c == k).expect("clé");
         let manches = (usize::BITS - (n.max(2) - 1).leading_zeros()).max(1);
         let par_manche = (self.reglages.iterations / manches).max(1);
@@ -783,15 +792,30 @@ impl IsmctsAgent {
                     let _ = g.apply(i);
                     let r = self.simuler(&mut g, tour0);
                     let j = position(k);
-                    gains[j] += if moi.0 == 0 { r } else { 1.0 - r };
+                    let r = if moi.0 == 0 { r } else { 1.0 - r };
+                    gains[j] += r;
                     essais[j] += 1;
+                    if prudence > 0.0 {
+                        resultats[j].push(r);
+                    }
                     self.iterations_faites += 1;
                 }
             }
-            let moyenne = |k: u64| {
+            let mut note = vec![0f32; cles.len()];
+            for &k in &restants {
                 let j = position(k);
-                gains[j] / essais[j].max(1) as f32
-            };
+                let m = gains[j] / essais[j].max(1) as f32;
+                note[j] = if prudence > 0.0 && !resultats[j].is_empty() {
+                    let v = &mut resultats[j];
+                    v.sort_by(f32::total_cmp);
+                    let q = v.len().div_ceil(4);
+                    let pire = v[..q].iter().sum::<f32>() / q as f32;
+                    (1.0 - prudence) * m + prudence * pire
+                } else {
+                    m
+                };
+            }
+            let moyenne = |k: u64| note[position(k)];
             restants.sort_by(|&a, &b| moyenne(b).total_cmp(&moyenne(a)));
             restants.truncate(restants.len().div_ceil(2).min(restants.len() - 1).max(1));
         }

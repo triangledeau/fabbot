@@ -473,6 +473,10 @@ l'arsenal surtout des réactions d'attaque. Résultat : 50,2 % et 50,9 %
 (800 parties, ≈ +4 Elo) : **aucun gain mesurable**, option laissée en
 place pour des essais plus fins (lecture des blocs et des passes).
 
+**Prudence (`e0.3`, avec `x1`)** : options classées par 0,7 × moyenne +
+0,3 × moyenne de leurs 25 % pires mondes. Contre `b3-300x1` à calcul
+identique : 50,4 % sur 800 parties, **neutre**.
+
 ## La phase de side (étape 6)
 
 Avant chaque partie, chaque joueur choisit son équipement et les 40 cartes

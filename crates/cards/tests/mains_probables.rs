@@ -153,7 +153,10 @@ fn les_options_x_et_y_se_lisent_dans_le_nom_du_bot() {
     assert!(r.mains.is_some());
     let r = ReglagesB2::b3_depuis_nom("300w32z2").unwrap();
     assert_eq!(r.verif_z, 2.0);
+    let r = ReglagesB2::b3_depuis_nom("300x1e0.3").unwrap();
+    assert_eq!(r.prudence, 0.3);
     let r = ReglagesB2::b3_depuis_nom("300").unwrap();
+    assert_eq!(r.prudence, 0.0);
     assert!(!r.racine_appariee && r.mains.is_none());
 }
 
