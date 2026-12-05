@@ -289,6 +289,21 @@ précédent si l'épée a quitté ce maillon (notes de Mastery Pack Warrior).
 
 ## Prochaine tâche
 
+**Voir plusieurs tours d'avance (2026-12-04, en cours, branche
+`claude/project-thread-2nd9xq`)** : dans les parties simulées de B3, les
+deux joueurs sont joués par B1 ; B3 s'imagine donc jouer comme B1 dans les
+tours suivants (Florian n'y accumule jamais). Essai : remplacer B1 par un
+petit B3 dans les parties simulées. Option `g` (`b3-100g1k10` : toutes les
+parties simulées guidées pendant 1 tour par un B3 à 10 itérations) : 39 %
+contre B3, autant que `b3-100` seul (40,6 %), donc rien gagné ; trop cher.
+Option `w` (`b3-300w24` : B3 normal, puis ses 3 meilleures options rejouées
+dans 24 mondes avec 2 tours guidés par un B3 à 20 itérations, ≈ 70 s de
+calcul par partie au lieu de 4) : 46,5 % en prenant la meilleure moyenne
+(trop de bruit avec 24 mondes). Version qui ne change d'avis qu'avec un
+écart net (`z2`, `b3-300w32`) : 56,5 % sur 200 parties (+45 Elo, −2 à
++95), à confirmer (travail de nuit `plusieurs-tours`, 800 parties). Point de reprise :
+`docs/journal/2026-12-04-plusieurs-tours.md`.
+
 **Chantier 2 « planifier le tour entier » (2026-12-02, fait)** : bot
 `plan` (`fab_ai::plan_tour`), **+26 Elo contre B3** (54,0 % sur 1 600
 parties, 53,0 % sur 800 autres), létaux trouvés dans les puzzles 47 → 96 %

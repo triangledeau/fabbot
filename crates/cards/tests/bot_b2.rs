@@ -335,6 +335,70 @@ fn les_reglages_de_b2_se_lisent_dans_son_nom() {
     assert!(creer_agent("b2-", 1).is_none());
 }
 
+#[test]
+fn les_parties_simulees_guidees_se_lisent_dans_le_nom() {
+    let r = ReglagesB2::b3_depuis_nom("100g2k15").unwrap();
+    assert_eq!(r.iterations, 100);
+    assert_eq!(r.guide_tours, 2);
+    assert_eq!(r.guide_iterations, 15);
+    // Par défaut : pas de guide (B3 ordinaire), 20 itérations s'il est demandé.
+    let r = ReglagesB2::b3_depuis_nom("300").unwrap();
+    assert_eq!(r.guide_tours, 0);
+    assert_eq!(r.guide_iterations, 20);
+    assert!(ReglagesB2::depuis_nom("100g1k0").is_none());
+    let r = ReglagesB2::b3_depuis_nom("300w24q4").unwrap();
+    assert_eq!((r.verif_mondes, r.verif_options), (24, 4));
+    assert_eq!(ReglagesB2::b3_depuis_nom("300").unwrap().verif_mondes, 0);
+    assert!(creer_agent("b3-20g1k3", 1).is_some());
+}
+
+#[test]
+fn b3_guide_joue_une_partie_complete_et_reste_reproductible() {
+    // Parties simulées guidées par un petit B3 pendant un tour : la partie
+    // va au bout sans erreur, et la même graine redonne la même partie.
+    let jouer = || {
+        let db = Arc::new(real::build());
+        let decks = vrais_decks(&db);
+        let setup = GameSetup {
+            players: [decks[5].clone(), decks[0].clone()],
+            chooser: P0,
+            seed: 3,
+            shuffle: true,
+            max_turns: 200,
+        };
+        let mut g = GameState::new(db, setup).unwrap();
+        let r = ReglagesB2 {
+            guide_tours: 1,
+            guide_iterations: 2,
+            ..ReglagesB2::b3_depuis_nom("4d0").unwrap()
+        };
+        let mut x = IsmctsAgent::avec(7, r);
+        let mut y = HeuristicAgent::new();
+        play_out(&mut g, [&mut x, &mut y], true).unwrap();
+        assert!(g.is_over());
+        (g.turn, g.outcome)
+    };
+    assert_eq!(jouer(), jouer());
+}
+
+#[test]
+fn b3_avec_verification_guidee_joue_une_partie_complete() {
+    let db = Arc::new(real::build());
+    let decks = vrais_decks(&db);
+    let setup = GameSetup {
+        players: [decks[1].clone(), decks[5].clone()],
+        chooser: P0,
+        seed: 4,
+        shuffle: true,
+        max_turns: 200,
+    };
+    let mut g = GameState::new(db, setup).unwrap();
+    let mut x = IsmctsAgent::avec(9, ReglagesB2::b3_depuis_nom("4d0w2k2").unwrap());
+    let mut y = HeuristicAgent::new();
+    play_out(&mut g, [&mut x, &mut y], true).unwrap();
+    assert!(g.is_over());
+}
+
 // ----------------------------------------------------------------------
 // Parties complètes
 // ----------------------------------------------------------------------
