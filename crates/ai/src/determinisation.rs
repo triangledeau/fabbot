@@ -39,6 +39,19 @@ use fab_engine::{CardId, GameState, ObjectId, PlayerId, Rng};
 /// décision en attente de l'adversaire cite des cartes de sa main, que le
 /// tirage aurait changées.
 pub fn determiniser(g: &GameState, moi: PlayerId, rng: &mut Rng) -> GameState {
+    determiniser_avec(g, moi, rng, None)
+}
+
+/// Comme [`determiniser`], avec une **lecture** de la main adverse (voir
+/// [`crate::mains_probables`]) : les cartes `gardees` de sa main et son
+/// arsenal face cachée sont tirés avec les poids `poids` (par carte :
+/// gardée, arsenal) ; le reste comme d'habitude.
+pub fn determiniser_avec(
+    g: &GameState,
+    moi: PlayerId,
+    rng: &mut Rng,
+    lecture: Option<(&[ObjectId], &[(f32, f32)])>,
+) -> GameState {
     debug_assert!(
         g.pending.as_ref().is_none_or(|d| d.player == moi),
         "déterminiser pendant une décision de l'adversaire"
@@ -75,6 +88,40 @@ pub fn determiniser(g: &GameState, moi: PlayerId, rng: &mut Rng) -> GameState {
         possibles.sort_unstable();
     }
     rng.shuffle(&mut possibles);
+    let mut caches = caches;
+    if let Some((gardees, poids)) = lecture {
+        if possibles.len() >= caches.len() {
+            let ars: Vec<ObjectId> = d
+                .player(adv)
+                .arsenal
+                .filter(|&a| d.obj(a).face_down)
+                .into_iter()
+                .collect();
+            let mut choisis: Vec<(ObjectId, CardId)> = Vec::new();
+            for &id in &ars {
+                let c =
+                    crate::mains_probables::tirer(&mut possibles, |c| poids[c.0 as usize].1, rng);
+                choisis.push((id, c));
+            }
+            for &id in gardees {
+                if caches.binary_search(&id).is_ok() {
+                    let c = crate::mains_probables::tirer(
+                        &mut possibles,
+                        |c| poids[c.0 as usize].0,
+                        rng,
+                    );
+                    choisis.push((id, c));
+                }
+            }
+            caches.retain(|id| !choisis.iter().any(|(x, _)| x == id));
+            rng.shuffle(&mut possibles);
+            for (id, carte) in choisis {
+                if d.obj(id).card != carte {
+                    d.set_card(id, carte);
+                }
+            }
+        }
+    }
     for (&id, &carte) in caches.iter().zip(&possibles) {
         if d.obj(id).card != carte {
             d.set_card(id, carte);

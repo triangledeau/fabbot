@@ -30,7 +30,6 @@
 //! ordinaires de B3.
 
 use crate::b2::IsmctsAgent;
-use crate::determinisation::determiniser;
 use fab_engine::{Choice, Decision, DecisionKind, GameState, ObjectId, PlayerId};
 
 /// Au-delà, on garde les ensembles les plus petits (rarement atteint).
@@ -173,7 +172,7 @@ pub(crate) fn meilleur_ensemble(
     while restants.len() > 1 {
         let mondes = (par_manche / restants.len() as u32).max(2);
         for _ in 0..mondes {
-            let monde = determiniser(g, moi, bot.rng_mut());
+            let monde = bot.monde(g, moi);
             let tour0 = monde.turn;
             for &i in &restants {
                 let mut x = monde.clone();
