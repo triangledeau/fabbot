@@ -377,18 +377,18 @@ impl IsmctsAgent {
             .filter(|(s, _)| s.visites > 0)
             .map(|(s, &(k, _))| (s.visites, k))
             .collect();
-        ordre.sort_by(|a, b| b.0.cmp(&a.0));
+        ordre.sort_by_key(|o| std::cmp::Reverse(o.0));
         ordre.truncate(self.reglages.verif_options.max(2) as usize);
         if ordre.len() < 2 {
             return None;
         }
-        // resultats[j][w] : option j dans le monde w (NaN si l'option
+        // resultats[w][j] : option j dans le monde w (NaN si l'option
         // n'existe pas dans ce monde).
         let n = self.reglages.verif_mondes as usize;
-        let mut resultats = vec![vec![f32::NAN; n]; ordre.len()];
+        let mut resultats = vec![vec![f32::NAN; ordre.len()]; n];
         let mut tampon = Vec::new();
         self.guidage = true;
-        for w in 0..n {
+        for ligne in resultats.iter_mut() {
             let monde = determiniser(state, moi, &mut self.rng);
             let graine = self.rng.next_u64();
             let tour0 = monde.turn;
@@ -403,7 +403,7 @@ impl IsmctsAgent {
                 };
                 let _ = g.apply(i);
                 let r = self.simuler(&mut g, tour0);
-                resultats[j][w] = if moi.0 == 0 { r } else { 1.0 - r };
+                ligne[j] = if moi.0 == 0 { r } else { 1.0 - r };
             }
         }
         self.guidage = false;
@@ -413,8 +413,9 @@ impl IsmctsAgent {
         let mut choix = 0usize;
         let mut meilleur_ecart = 0f32;
         for j in 1..ordre.len() {
-            let ecarts: Vec<f32> = (0..n)
-                .map(|w| resultats[j][w] - resultats[0][w])
+            let ecarts: Vec<f32> = resultats
+                .iter()
+                .map(|l| l[j] - l[0])
                 .filter(|e| !e.is_nan())
                 .collect();
             if ecarts.len() < 2 {
