@@ -323,7 +323,7 @@ fn les_reglages_de_b2_se_lisent_dans_son_nom() {
     assert_eq!(r.iterations, 300);
     assert_eq!(r.tours_simules, Some(6));
     assert_eq!(r.exploration, 1.5);
-    assert_eq!(r.politique, fab_ai::b2::Politique::Aleatoire);
+    assert!(matches!(r.politique, fab_ai::b2::Politique::Aleatoire));
     let r = ReglagesB2::depuis_nom("500ms").unwrap();
     assert_eq!(r.duree_max, Some(std::time::Duration::from_millis(500)));
     let r = ReglagesB2::depuis_nom("100t0p0").unwrap();

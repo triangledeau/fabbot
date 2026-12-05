@@ -27,6 +27,10 @@ name = "nuit-b3"
 path = "src/bin/nuit_b3.rs"
 
 [[bin]]
+name = "imitation"
+path = "src/bin/imitation.rs"
+
+[[bin]]
 name = "mains-probables"
 path = "src/bin/mains_probables.rs"
 

@@ -19,6 +19,7 @@ pub mod b3;
 pub mod defense;
 pub mod determinisation;
 pub mod elo;
+pub mod imitation;
 pub mod impasse;
 pub mod mains_probables;
 pub mod plan_tour;
@@ -45,6 +46,19 @@ pub const BOTS: [&str; 4] = ["b0", "b1", "b2", "b3"];
 /// `reflechi` (2 minutes au plus par décision), `reflechi-30s`,
 /// `reflechi-5m`. Il n'est pas dans [`BOTS`] : trop lent pour les tournois.
 pub fn creer_agent(nom: &str, graine: u64) -> Option<Box<dyn Agent + Send>> {
+    // Politique qui imite B3 avec un autre fichier de poids : `bi@chemin`,
+    // ou `b3-300i1@chemin` (parties simulées jouées par cette politique).
+    let (nom, imitation) = match nom.split_once('@') {
+        Some((n, f)) => (n, Some(imitation::ModeleImitation::depuis_fichier(f).ok()?)),
+        None => (nom, None),
+    };
+    if nom.eq_ignore_ascii_case("bi") {
+        let m = imitation.unwrap_or_else(imitation::ModeleImitation::par_defaut);
+        return Some(Box::new(imitation::ImitationAgent::new(
+            m,
+            HeuristicAgent::new(),
+        )));
+    }
     // B3 avec un autre fichier de poids : `b3:chemin` ou `b3-300t2:chemin`.
     let (nom, fichier) = match nom.split_once(':') {
         Some((n, f)) => (n.to_lowercase(), Some(f)),
@@ -91,6 +105,9 @@ pub fn creer_agent(nom: &str, graine: u64) -> Option<Box<dyn Agent + Send>> {
     };
     if let Some(f) = fichier {
         reglages.modele = Some(b3::Modele::depuis_fichier(f).ok()?);
+    }
+    if let Some(m) = imitation {
+        reglages.politique = b2::Politique::Apprise(m);
     }
     Some(Box::new(IsmctsAgent::avec(graine, reglages)))
 }

@@ -443,6 +443,40 @@ Gain apparié de regret, position par position (823 positions communes) :
 **0,33 ± 0,11 point par bloc**. Épreuve : `epreuve-b --blocs` (voir
 `docs/epreuves.md`).
 
+### Politique qui imite B3 (chantier 3, 2026-12-05)
+
+Les parties simulées de B3 sont jouées par B1 pour les deux joueurs. La
+politique `fab_ai::imitation` est un bot presque aussi rapide que B1, appris
+sur les **choix de B3** : chaque option d'une décision reçoit une note
+(Σ poids × caractéristique : type d'option, « c'est le choix de B1 »,
+pitch, coût, puissance, défense, mots-clés, la carte elle-même, contexte
+de « passer », défense utile ou en trop…), et les poids maximisent la
+probabilité (softmax) des choix de B3. En défense, toute carte du bloc de
+B3 pas encore déclarée compte comme un bon choix (B3 choisit le bloc
+entier, l'ordre de déclaration n'a pas de sens).
+
+- Bot seul : `bi` ; dans B3 : option `i1` (`b3-300i1`) ; autre fichier de
+  poids : `bi@chemin`, `b3-300i1@chemin`. Poids : `data/imitation/politique.txt`.
+- Récolte et apprentissage : `fab-sim --bin imitation` (`--recolter`,
+  `--apprendre`) ; travaux de nuit `recolte-imitation`, `imitation-i1`,
+  `temoin-imitation`.
+
+| Mesure (1re génération, 2 000 parties B3 contre B3) | Résultat |
+|---|---|
+| Choix de B3 retrouvés (parties de test) | 70,2 % (B1 : 67,9 %) ; défense 62 % (B1 : 54 %) |
+| `bi` contre B1, 4 000 parties | 62,5 %, **+89 Elo** (+78 à +100) |
+| `b3-300i1` contre B3, 800 parties (graine 31) | 53,7 %, +26 Elo (+2 à +50), 1 304 s |
+| Témoin `b3-500` contre B3, mêmes parties | 50,6 %, +4 Elo (−20 à +28), 1 579 s |
+| `b3-300i1` contre B3, 800 parties (graine 32) | 54,9 %, +34 Elo (+10 à +58), 1 422 s |
+| Témoin `b3-500` contre B3, mêmes parties | 50,6 %, +4 Elo (−20 à +28), 1 554 s |
+| **Total `b3-300i1`, 1 600 parties** | **54,3 %, ≈ +30 Elo (+13 à +47)**, moins de calcul que le témoin |
+| Total témoin `b3-500`, 1 600 parties | 50,6 %, ≈ +4 Elo (−13 à +21) |
+
+Écart entre `b3-300i1` et le témoin : 3,7 points (z ≈ 2,1), à la limite
+de la marge d'erreur. B3 reste le bot par défaut tant que les nuits
+(`imitation-i1`, `temoin-imitation`, 1 600 parties chacun) ne l'ont pas
+confirmé. Suite : `docs/journal/2026-12-05-imitation-b3.md`.
+
 ### Racine appariée et mains probables (2026-12-05, essais)
 
 Deux options de B3, **pas encore par défaut** (journal :

@@ -289,6 +289,17 @@ précédent si l'épée a quitté ce maillon (notes de Mastery Pack Warrior).
 
 ## Prochaine tâche
 
+**Chantier 3 : un bot simple qui imite B3 (2026-12-05, 1re génération
+fusionnée, à confirmer par les nuits)** : politique apprise sur les choix
+de B3 (`fab_ai::imitation`, bot `bi`, option `i1` : `b3-300i1`) à la place
+de B1 dans les parties simulées. `bi` bat B1 de +89 Elo ; `b3-300i1` fait
+**54,3 % contre B3 sur 1 600 parties (≈ +30 Elo, +13 à +47)**, pour moins
+de calcul que le témoin `b3-500` (50,6 %). Écart avec le témoin à la limite
+de la marge d'erreur : B3 par défaut inchangé, travaux de nuit
+`imitation-i1` et `temoin-imitation` (et `recolte-imitation` pour la 2e
+génération). Récolte et apprentissage : `fab-sim --bin imitation`. Point
+de reprise et suite : `docs/journal/2026-12-05-imitation-b3.md`.
+
 **Angles neufs pour B3 (2026-12-05, branche
 `claude/project-thread-65qsm0`)** : option `x1` (« racine appariée » :
 les options d'une décision comparées dans les mêmes mondes imaginés,
