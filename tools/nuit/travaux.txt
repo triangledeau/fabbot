@@ -55,6 +55,11 @@ florian-u1 | fab-sim | --tournoi --bots b3-300u1:resultats\b3\champion.txt b3:re
 #     par paire de decks (800 parties ; ≈ 90 s de calcul par partie, soit
 #     ≈ 3 h sur la Surface, à mesurer).
 plusieurs-tours | fab-sim | --tournoi --bots b3-300w32 b3 --games 8 --check --seed 11
+# 5f. Témoin de 5e : B3 avec simplement plus de calcul (1 000 itérations au
+#     lieu de 300), mêmes graines. Dans le conteneur, il faisait autant que
+#     5e (56,5 %) pour 8 fois moins de calcul : le gain de 5e ne compte que
+#     s'il dépasse nettement celui-ci. ≈ 30 min sur la Surface.
+temoin-calcul | fab-sim | --tournoi --bots b3-1000 b3 --games 8 --check --seed 11
 # 6. Matrice B3 contre B3 (20 parties par paire de decks, ± 22 points par
 #    case, ≈ 45 min ; 100 par paire ne tenait pas dans la nuit du 2/12) :
 #    en dernier. Elle donne aussi la vitesse de la Surface (ligne « Durée »).
