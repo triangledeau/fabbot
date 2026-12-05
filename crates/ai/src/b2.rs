@@ -44,6 +44,7 @@
 
 use crate::b3::{Evaluation, Modele};
 use crate::determinisation::determiniser;
+use crate::imitation::{ImitationAgent, ModeleImitation};
 use crate::impasse::{Impasse, NULLE};
 use crate::{Agent, HeuristicAgent, RandomAgent};
 use fab_engine::{
@@ -53,12 +54,14 @@ use fab_engine::{
 use std::time::{Duration, Instant};
 
 /// Le bot qui finit les parties simulées (pour les deux joueurs).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug)]
 pub enum Politique {
     /// B0 : au hasard (rapide, mais parties peu réalistes).
     Aleatoire,
     /// B1 : heuristique.
     Heuristique,
+    /// Politique apprise qui imite B3 ([`crate::imitation`], option `i1`).
+    Apprise(&'static ModeleImitation),
 }
 
 /// Réglages de B2.
@@ -205,7 +208,8 @@ impl ReglagesB2 {
     /// 600 parties simulées, voir [`crate::defense`] ; `d0` : une carte à la
     /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées ; mesuré le 2026-12-04 : neutre), `g2` (parties simulées guidées par un petit B3 pendant 2 tours, voir [`ReglagesB2::guide_tours`]), `k20` (itérations de ce petit B3), `w24` (vérification guidée des meilleures options dans 24 mondes, voir [`ReglagesB2::verif_mondes`]), `q3` (nombre d'options vérifiées), `z2` (écart exigé pour changer d'avis, en erreurs-types), `h8` (parties
     /// simulées de la défense par ensembles arrêtées après 8 tours ; `h0` :
-    /// jusqu'à la fin).
+    /// jusqu'à la fin), `i1` (parties simulées jouées par la politique qui
+    /// imite B3, [`crate::imitation`], poids `data/imitation/politique.txt`).
     /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`, `300d600`.
     pub fn depuis_nom(texte: &str) -> Option<Self> {
         let mut r = ReglagesB2::default();
@@ -231,7 +235,7 @@ impl ReglagesB2 {
             match c {
                 'a' => r.politique = Politique::Aleatoire,
                 't' | 'c' | 'p' | 'v' | 'r' | 'd' | 'm' | 'h' | 'n' | 'u' | 'g' | 'k' | 'w'
-                | 'q' => {
+                | 'q' | 'z' | 'i' => {
                     let (n, l) = nombre(reste);
                     reste = &reste[l..];
                     match c {
@@ -252,6 +256,11 @@ impl ReglagesB2 {
                         'w' => r.verif_mondes = n.parse().ok()?,
                         'z' => r.verif_z = n.parse().ok()?,
                         'q' => r.verif_options = n.parse().ok().filter(|&q| q > 1)?,
+                        'i' => {
+                            if n.parse::<u8>().ok()? > 0 {
+                                r.politique = Politique::Apprise(ModeleImitation::par_defaut());
+                            }
+                        }
                         _ => r.exploration = n.parse().ok()?,
                     }
                 }
@@ -296,6 +305,8 @@ pub struct IsmctsAgent {
     pub reglages: ReglagesB2,
     rng: Rng,
     b1: HeuristicAgent,
+    /// La politique apprise (option `i1`) qui finit les parties simulées.
+    imitation: Option<ImitationAgent>,
     arbre: Vec<Noeud>,
     /// Le modèle de B3 rangé pour la base de cartes de la partie (adresse de
     /// la base, poids) ; refait si la base change.
@@ -336,6 +347,18 @@ impl IsmctsAgent {
                     accumuler_runechants: reglages.accumuler_runechants,
                     ..Default::default()
                 },
+            },
+            imitation: match reglages.politique {
+                Politique::Apprise(m) => Some(ImitationAgent::new(
+                    m,
+                    HeuristicAgent {
+                        reglages: crate::b1::Reglages {
+                            accumuler_runechants: reglages.accumuler_runechants,
+                            ..Default::default()
+                        },
+                    },
+                )),
+                _ => None,
             },
             arbre: Vec::new(),
             evaluation: None,
@@ -564,6 +587,11 @@ impl IsmctsAgent {
                 match self.reglages.politique {
                     Politique::Heuristique => self.b1.choose(g, d),
                     Politique::Aleatoire => aleatoire.choose(g, d),
+                    Politique::Apprise(_) => self
+                        .imitation
+                        .as_mut()
+                        .expect("politique apprise créée")
+                        .choose(g, d),
                 }
             };
             let _ = g.apply(i);

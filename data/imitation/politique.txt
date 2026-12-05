@@ -1,0 +1,18 @@
+# Politique qui imite B3 (crates/ai/src/imitation.rs) : une ligne « type de décision | caractéristique = poids ».
+# Fichier de départ : seul « choix de B1 » compte, la politique joue exactement comme B1.
+premier joueur | choix de B1 = +1.0000
+priorité | choix de B1 = +1.0000
+coût optionnel | choix de B1 = +1.0000
+valeur de X | choix de B1 = +1.0000
+mode | choix de B1 = +1.0000
+cible | choix de B1 = +1.0000
+pitch | choix de B1 = +1.0000
+défense | choix de B1 = +1.0000
+effet | choix de B1 = +1.0000
+premier déclenchement | choix de B1 = +1.0000
+ordre des déclenchements | choix de B1 = +1.0000
+arsenal | choix de B1 = +1.0000
+ordre du pitch | choix de B1 = +1.0000
+cible d'attaque | choix de B1 = +1.0000
+prévention | choix de B1 = +1.0000
+remplacement | choix de B1 = +1.0000

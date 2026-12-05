@@ -26,6 +26,10 @@ path = "src/bin/passes.rs"
 name = "nuit-b3"
 path = "src/bin/nuit_b3.rs"
 
+[[bin]]
+name = "imitation"
+path = "src/bin/imitation.rs"
+
 [dependencies]
 fab-engine.workspace = true
 fab-ai.workspace = true
