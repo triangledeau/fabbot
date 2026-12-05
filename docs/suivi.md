@@ -300,7 +300,8 @@ Option `w` (`b3-300w24` : B3 normal, puis ses 3 meilleures options rejouées
 dans 24 mondes avec 2 tours guidés par un B3 à 20 itérations, ≈ 70 s de
 calcul par partie au lieu de 4) : 46,5 % en prenant la meilleure moyenne
 (trop de bruit avec 24 mondes). Version qui ne change d'avis qu'avec un
-écart net (`z2`, `b3-300w32`) : mesure en cours. Point de reprise :
+écart net (`z2`, `b3-300w32`) : 56,5 % sur 200 parties (+45 Elo, −2 à
++95), à confirmer (travail de nuit `plusieurs-tours`, 800 parties). Point de reprise :
 `docs/journal/2026-12-04-plusieurs-tours.md`.
 
 **Chantier 2 « planifier le tour entier » (2026-12-02, fait)** : bot
