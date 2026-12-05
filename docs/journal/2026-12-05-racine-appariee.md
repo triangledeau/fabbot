@@ -82,6 +82,20 @@ Aucun gain mesurable. Pistes si on y revient : lire aussi les blocs
 les passes, et l'utiliser avec la racine appariée (`x1y1`) ; poids appris
 sur le comportement de B3, à vérifier contre un humain.
 
+## Essai 3 : prudence (`e0.3`, idée d'Antoine)
+
+Tester les options contre les mains adverses les plus défavorables. Le
+pire cas pur rendrait le bot paranoïaque ; version mêlée : avec la racine
+appariée, chaque option est classée par 0,7 × sa moyenne + 0,3 × la
+moyenne de ses 25 % pires mondes (`ReglagesB2::prudence`).
+
+| Essai (400 parties, calcul identique) | Score | Elo (95 %) |
+|---|---|---|
+| `b3-300x1e0.3` contre `b3-300x1`, graine 41 | 51,1 % | +8 (−26 à +42) |
+| idem, graine 42 | 49,6 % | −3 (−37 à +31) |
+
+Neutre (50,4 % sur 800 parties). Option laissée en place (0 par défaut).
+
 ## Divers
 
 - L'option `z` (écart de la vérification guidée) n'était pas lue dans le
