@@ -32,6 +32,8 @@ pour la même raison.
 | `b3-300w24z0` (prend la meilleure moyenne) | 46,5 % | −24 (−73 à +24) | ≈ 70 s |
 | `b3-300w32` (change d'avis seulement avec 2 erreurs-types d'écart, ≈ 4 % des décisions), graine 2 | 56,5 % | +45 (−2 à +95) | ≈ 120 s |
 
+| `b3-300w32`, graine 3 | 53,0 % | +21 (−27 à +70) | ≈ 120 s |
+| `b3-300w32`, les 400 parties | 54,8 % | ≈ +33 (≈ −2 à +68) | |
 | `b3-1000` (témoin : plus de calcul seulement), graine 2 | 56,5 % | +45 (−2 à +95) | ≈ 15 s |
 
 Le témoin fait aussi bien que `b3-300w32` pour 8 fois moins de calcul : à
