@@ -289,6 +289,14 @@ précédent si l'épée a quitté ce maillon (notes de Mastery Pack Warrior).
 
 ## Prochaine tâche
 
+**Chantier 3 : un bot simple qui imite B3 (2026-12-05, en cours, branche
+`claude/project-thread-tt09xc`)** : remplacer B1 dans les parties simulées
+de B3 par une politique apprise sur les choix de B3 (`fab_ai::imitation`,
+bot `bi`, option `i1` de B3 : `b3-300i1`, autre fichier de poids :
+`b3-300i1@chemin`). Récolte et apprentissage : `fab-sim --bin imitation`
+(`--recolter`, puis `--apprendre`). Point de reprise (état, chiffres,
+commandes) : `docs/journal/2026-12-05-imitation-b3.md`.
+
 **Voir plusieurs tours d'avance (2026-12-04, en cours, branche
 `claude/project-thread-2nd9xq`)** : dans les parties simulées de B3, les
 deux joueurs sont joués par B1 ; B3 s'imagine donc jouer comme B1 dans les
