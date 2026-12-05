@@ -29,7 +29,8 @@ pour la même raison.
 |---|---|---|---|
 | `b3-100` (référence, 4 parties par paire) | 40,6 % | −66 (−101 à −32) | ≈ 1,3 s |
 | `b3-100g1k10` | 39,0 % | −78 (−129 à −30) | ≈ 55 s |
-| `b3-300w24` | en cours | | ≈ 90 s |
+| `b3-300w24z0` (prend la meilleure moyenne) | 46,5 % | −24 (−73 à +24) | ≈ 70 s |
+| `b3-300w32` (change d'avis seulement avec 2 erreurs-types d'écart) | en cours | | |
 
 Force du petit B3 comme joueur : `b3-10` bat B1 à 58,4 % (+59 Elo),
 `b3-30` à 78,5 % (+225).
@@ -37,5 +38,5 @@ Force du petit B3 comme joueur : `b3-10` bat B1 à 58,4 % (+59 Elo),
 ## Reprise
 
 - Compiler : `cargo build --release -p fab-sim`.
-- Mesurer : `fab-sim --tournoi --bots b3-300w24 b3 --games 2 --threads 4`
+- Mesurer : `fab-sim --tournoi --bots b3-300w32 b3 --games 2 --threads 4 --seed 2`
   (≈ 75 min dans le conteneur).

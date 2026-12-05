@@ -297,8 +297,10 @@ petit B3 dans les parties simulées. Option `g` (`b3-100g1k10` : toutes les
 parties simulées guidées pendant 1 tour par un B3 à 10 itérations) : 39 %
 contre B3, autant que `b3-100` seul (40,6 %), donc rien gagné ; trop cher.
 Option `w` (`b3-300w24` : B3 normal, puis ses 3 meilleures options rejouées
-dans 24 mondes avec 2 tours guidés par un B3 à 20 itérations, ≈ 90 s de
-calcul par partie au lieu de 4) : mesure en cours. Point de reprise :
+dans 24 mondes avec 2 tours guidés par un B3 à 20 itérations, ≈ 70 s de
+calcul par partie au lieu de 4) : 46,5 % en prenant la meilleure moyenne
+(trop de bruit avec 24 mondes). Version qui ne change d'avis qu'avec un
+écart net (`z2`, `b3-300w32`) : mesure en cours. Point de reprise :
 `docs/journal/2026-12-04-plusieurs-tours.md`.
 
 **Chantier 2 « planifier le tour entier » (2026-12-02, fait)** : bot

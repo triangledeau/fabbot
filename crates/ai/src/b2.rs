@@ -129,6 +129,12 @@ pub struct ReglagesB2 {
     pub verif_mondes: u32,
     /// Nombre d'options rejouées par la vérification guidée (option `q`).
     pub verif_options: u32,
+    /// Vérification guidée (option `z`) : le bot ne quitte le choix de la
+    /// recherche ordinaire que si une autre option fait mieux dans les
+    /// mêmes mondes avec un écart moyen d'au moins `verif_z` erreurs-types
+    /// (comparaison par paires, monde par monde) ; 0 : meilleure moyenne
+    /// sans condition (mesuré le 2026-12-04 : 46,5 % contre B3).
+    pub verif_z: f32,
 }
 
 impl Default for ReglagesB2 {
@@ -152,6 +158,7 @@ impl Default for ReglagesB2 {
             guide_iterations: 20,
             verif_mondes: 0,
             verif_options: 3,
+            verif_z: 2.0,
         }
     }
 }
@@ -196,7 +203,7 @@ impl ReglagesB2 {
     /// parties simulées jusqu'à la fin, `r0.01` (bonus par tour d'une
     /// victoire rapide ; `r0` : aucun), `d600` (défense par ensembles avec
     /// 600 parties simulées, voir [`crate::defense`] ; `d0` : une carte à la
-    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées ; mesuré le 2026-12-04 : neutre), `g2` (parties simulées guidées par un petit B3 pendant 2 tours, voir [`ReglagesB2::guide_tours`]), `k20` (itérations de ce petit B3), `w24` (vérification guidée des meilleures options dans 24 mondes, voir [`ReglagesB2::verif_mondes`]), `q3` (nombre d'options vérifiées), `h8` (parties
+    /// fois), `m2` (marge de la défense par ensembles), `n1` (essai : pas de « passer » au début de sa phase d'action quand une attaque est jouable), `u1` (essai : B1 accumule les Runechants dans les parties simulées ; mesuré le 2026-12-04 : neutre), `g2` (parties simulées guidées par un petit B3 pendant 2 tours, voir [`ReglagesB2::guide_tours`]), `k20` (itérations de ce petit B3), `w24` (vérification guidée des meilleures options dans 24 mondes, voir [`ReglagesB2::verif_mondes`]), `q3` (nombre d'options vérifiées), `z2` (écart exigé pour changer d'avis, en erreurs-types), `h8` (parties
     /// simulées de la défense par ensembles arrêtées après 8 tours ; `h0` :
     /// jusqu'à la fin).
     /// Ex. : `300t6`, `500ms`, `200c1.2`, `400p1`, `300r0`, `300d600`.
@@ -243,6 +250,7 @@ impl ReglagesB2 {
                         'g' => r.guide_tours = n.parse().ok()?,
                         'k' => r.guide_iterations = n.parse().ok().filter(|&k| k > 0)?,
                         'w' => r.verif_mondes = n.parse().ok()?,
+                        'z' => r.verif_z = n.parse().ok()?,
                         'q' => r.verif_options = n.parse().ok().filter(|&q| q > 1)?,
                         _ => r.exploration = n.parse().ok()?,
                     }
@@ -308,6 +316,10 @@ pub struct IsmctsAgent {
     /// Les parties simulées sont-elles guidées en ce moment (toujours avec
     /// l'option `g` seule ; pendant la vérification seulement avec `w`).
     guidage: bool,
+    /// Statistiques : vérifications guidées faites, et celles qui ont
+    /// changé le choix de la recherche ordinaire.
+    pub verifications: u64,
+    pub changements: u64,
 }
 
 impl IsmctsAgent {
@@ -334,6 +346,8 @@ impl IsmctsAgent {
             plan_defense: None,
             guide: None,
             guidage: reglages.guide_tours > 0 && reglages.verif_mondes == 0,
+            verifications: 0,
+            changements: 0,
         }
     }
 
@@ -368,10 +382,13 @@ impl IsmctsAgent {
         if ordre.len() < 2 {
             return None;
         }
-        let mut sommes = vec![0f32; ordre.len()];
+        // resultats[j][w] : option j dans le monde w (NaN si l'option
+        // n'existe pas dans ce monde).
+        let n = self.reglages.verif_mondes as usize;
+        let mut resultats = vec![vec![f32::NAN; n]; ordre.len()];
         let mut tampon = Vec::new();
         self.guidage = true;
-        for _ in 0..self.reglages.verif_mondes {
+        for w in 0..n {
             let monde = determiniser(state, moi, &mut self.rng);
             let graine = self.rng.next_u64();
             let tour0 = monde.turn;
@@ -386,15 +403,36 @@ impl IsmctsAgent {
                 };
                 let _ = g.apply(i);
                 let r = self.simuler(&mut g, tour0);
-                sommes[j] += if moi.0 == 0 { r } else { 1.0 - r };
+                resultats[j][w] = if moi.0 == 0 { r } else { 1.0 - r };
             }
         }
         self.guidage = false;
-        let (j, _) = sommes
-            .iter()
-            .enumerate()
-            .max_by(|a, b| a.1.total_cmp(b.1))?;
-        let k = ordre[j].1;
+        self.verifications += 1;
+        // Écart moyen de chaque autre option avec le choix de la recherche
+        // (ordre[0]), monde par monde, et son erreur-type.
+        let mut choix = 0usize;
+        let mut meilleur_ecart = 0f32;
+        for j in 1..ordre.len() {
+            let ecarts: Vec<f32> = (0..n)
+                .map(|w| resultats[j][w] - resultats[0][w])
+                .filter(|e| !e.is_nan())
+                .collect();
+            if ecarts.len() < 2 {
+                continue;
+            }
+            let m = ecarts.len() as f32;
+            let moy = ecarts.iter().sum::<f32>() / m;
+            let var = ecarts.iter().map(|e| (e - moy) * (e - moy)).sum::<f32>() / (m - 1.0);
+            let et = (var / m).sqrt();
+            if moy > meilleur_ecart && moy >= self.reglages.verif_z * et {
+                meilleur_ecart = moy;
+                choix = j;
+            }
+        }
+        if choix != 0 {
+            self.changements += 1;
+        }
+        let k = ordre[choix].1;
         cles.iter().find(|&&(c, _)| c == k).map(|&(_, i)| i)
     }
 
