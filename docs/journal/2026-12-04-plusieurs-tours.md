@@ -36,7 +36,21 @@ pour la même raison.
 | `b3-300w32`, les 400 parties | 54,8 % | ≈ +33 (≈ −2 à +68) | |
 | `b3-1000` (témoin : plus de calcul seulement), graine 2 | 56,5 % | +45 (−2 à +95) | ≈ 15 s |
 
-Le témoin fait aussi bien que `b3-300w32` pour 8 fois moins de calcul : à
+**Nuit du 5 au 6/12 (Surface, 600 parties chacun, graine 11)** :
+
+| Bot contre B3 | Score | Elo |
+|---|---|---|
+| `b3-300w32` | 53,6 % | +25 (−3 à +53) |
+| `b3-1000` (témoin) | 56,4 % | +45 (+17 à +73) |
+
+Total `b3-300w32` sur 1 000 parties : 54,1 % (≈ +28 Elo). 5 h 09 de
+Surface contre 32 min pour le témoin.
+
+**Verdict** : les tours guidés n'apportent rien de plus que du calcul ;
+piste arrêtée (options gardées, B3 inchangé). Le témoin montre qu'un B3 à
+1 000 itérations bat B3 de façon sûre (+45 Elo).
+
+Dans le conteneur, le témoin faisait aussi bien que `b3-300w32` pour 8 fois moins de calcul : à
 ce stade, rien ne prouve que les tours guidés apportent plus que du calcul
 en plus. La nuit mesure les deux (`plusieurs-tours`, `temoin-calcul`).
 

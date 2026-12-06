@@ -55,17 +55,6 @@ regret-blocs-b3 | epreuve-b | --blocs --parties 40 --une-sur 6 --mondes 40 --sim
 #     contre B3, les deux avec les poids du champion des nuits (qui peut
 #     avoir appris la « menace de létal »). 16 parties par paire de decks.
 florian-u1 | fab-sim | --tournoi --bots b3-300u1:resultats\b3\champion.txt b3:resultats\b3\champion.txt --games 16 --check --seed 9
-# 5e. Voir plusieurs tours d'avance (docs\journal\2026-12-04-plusieurs-tours.md) :
-#     B3 qui rejoue ses 3 meilleures options dans 32 mondes, avec 2 tours
-#     joués par un petit B3 au lieu de B1 (option w), ne change d'avis qu'avec un écart net (z2), contre B3. 8 parties
-#     par paire de decks (800 parties ; ≈ 90 s de calcul par partie, soit
-#     ≈ 3 h sur la Surface, à mesurer).
-plusieurs-tours | fab-sim | --tournoi --bots b3-300w32 b3 --games 8 --check --seed 11
-# 5f. Témoin de 5e : B3 avec simplement plus de calcul (1 000 itérations au
-#     lieu de 300), mêmes graines. Dans le conteneur, il faisait autant que
-#     5e (56,5 %) pour 8 fois moins de calcul : le gain de 5e ne compte que
-#     s'il dépasse nettement celui-ci. ≈ 30 min sur la Surface.
-temoin-calcul | fab-sim | --tournoi --bots b3-1000 b3 --games 8 --check --seed 11
 # 5g. Racine appariée (docs\journal\2026-12-05-racine-appariee.md) : les
 #     options de chaque décision comparées dans les mêmes mondes (option x1),
 #     contre un B3 qui calcule 10 % de plus (témoin). Dans le conteneur :
