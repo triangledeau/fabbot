@@ -289,6 +289,13 @@ précédent si l'épée a quitté ce maillon (notes de Mastery Pack Warrior).
 
 ## Prochaine tâche
 
+**Les trois réglages ensemble (2026-12-06)** : `b3-1000x1i1` fait
+**62,7 % contre B3 sur 400 parties (≈ +91 Elo, +56 à +127)**, environ 4
+fois le calcul de B3 ; proposé avec `b3-1000`, `b3-300x1` et `b3-300i1`
+dans le menu des tournois de l'appli (« B3 renforcé »). B3 par défaut
+inchangé : à confirmer la nuit, puis à décider avec Antoine. Journal :
+`docs/journal/2026-12-06-tournois-b3-renforce.md`.
+
 **Chantier 3 : un bot simple qui imite B3 (2026-12-05, 1re génération
 fusionnée, à confirmer par les nuits)** : politique apprise sur les choix
 de B3 (`fab_ai::imitation`, bot `bi`, option `i1` : `b3-300i1`) à la place
