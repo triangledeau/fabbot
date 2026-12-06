@@ -34,6 +34,10 @@ path = "src/bin/imitation.rs"
 name = "mains-probables"
 path = "src/bin/mains_probables.rs"
 
+[[bin]]
+name = "fin-exacte"
+path = "src/bin/fin_exacte.rs"
+
 [dependencies]
 fab-engine.workspace = true
 fab-ai.workspace = true

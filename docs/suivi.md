@@ -300,6 +300,15 @@ de la marge d'erreur : B3 par défaut inchangé, travaux de nuit
 génération). Récolte et apprentissage : `fab-sim --bin imitation`. Point
 de reprise et suite : `docs/journal/2026-12-05-imitation-b3.md`.
 
+**Fin de partie exacte (2026-12-06)** : bot `exact`
+(`fab_ai::fin_exacte`) qui prouve un létal de ce tour contre toute
+défense et toutes les mains adverses possibles (cartes regroupées par
+profil, idée d'Antoine), sinon laisse B3 jouer. 0 preuve démentie sur 400
+parties, mais **aucune partie changée** contre B3 (49,8 %, parties
+identiques au témoin) : B3 trouve déjà ces létaux. Suite proposée : preuves
+sur deux tours (balance de valeur, inspiration Obscuro). Journal :
+`docs/journal/2026-12-06-fin-exacte.md`.
+
 **Angles neufs pour B3 (2026-12-05, branche
 `claude/project-thread-65qsm0`)** : option `x1` (« racine appariée » :
 les options d'une décision comparées dans les mêmes mondes imaginés,
