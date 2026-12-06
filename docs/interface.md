@@ -16,7 +16,7 @@ principe : vous ne voyez que ce que votre joueur a le droit de voir.
 La fenêtre noire doit rester ouverte pendant la partie ; la fermer arrête
 le jeu. Le serveur n'écoute que sur votre ordinateur.
 
-Les decks, le niveau du bot (B3 par défaut, le plus fort mesuré), le nombre de manches à gagner
+Les decks, le niveau du bot (« B3 combiné » `b3c` par défaut, le plus fort mesuré ; « Niveau 3 rapide » = l'ancien B3), le nombre de manches à gagner
 (2 par défaut : au meilleur des 3) et la graine se choisissent dans la page,
 avec le bouton **Nouveau match**.
 
@@ -263,7 +263,7 @@ remet la liste du deck ; Ctrl+P imprime les planches.
 ### Aide du bot et signalement de bug
 
 Dans l'écran de partie, sous les options : **Conseil** (ou touche C)
-montre le coup que jouerait le bot choisi (B1, B2 ou B3 ; B3 par défaut) à votre place ;
+montre le coup que jouerait le bot choisi (B1, B2, B3 rapide ou B3 combiné ; B3 combiné par défaut) à votre place ;
 il ne voit que ce que vous voyez. La barre **Vous** donne vos chances de
 gagner selon l'évaluation apprise de B3 (sans regarder la main du bot :
 moyenne sur des mains tirées au hasard). **Bot contre Bot** fait jouer ce
@@ -459,7 +459,7 @@ Par défaut, vous jouez **Hala** et le bot joue **Dorinthea**. Options :
 | `--deck dromai` | vous jouez Dromai (le bot prend alors Hala) |
 | `--deck arakni` | vous jouez Arakni, Web of Deceit (le bot prend alors Hala) |
 | `--bot hala` | deck du bot : `ira`, `hala`, `dorinthea`, `bravo`, `iyslander`, `florian`, `levia`, `dromai` ou `arakni` (on peut faire un miroir : `--deck hala --bot hala`) |
-| `--niveau b1` | niveau du bot : `b0` (au hasard), `b1` (heuristique), `b2` (recherche ISMCTS ; variantes `b2-500ms`, `b2-1000`…) ou `b3` (recherche avec évaluation apprise, par défaut), voir `docs/bots.md` |
+| `--niveau b1` | niveau du bot : `b0` (au hasard), `b1` (heuristique), `b2` (recherche ISMCTS ; variantes `b2-500ms`, `b2-1000`…) `b3` (recherche avec évaluation apprise) ou `b3c` (B3 combiné, `b3-1000x1i1`, par défaut), voir `docs/bots.md` |
 | `--graine 42` | rejouer exactement la même partie (mêmes mélanges) |
 
 Exemple : `cargo run --release -p fab-ui -- --deck dorinthea --graine 42`

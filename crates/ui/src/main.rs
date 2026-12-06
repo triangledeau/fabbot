@@ -1,11 +1,13 @@
 //! fab-ui — jouer contre le bot dans le terminal.
 //!
 //! Usage :
-//!     cargo run --release -p fab-ui -- [--deck ira|hala|dorinthea|bravo|iyslander|florian|levia|dromai|arakni] [--bot …] [--niveau b0|b1|b2|b3] [--graine N]
+//!     cargo run --release -p fab-ui -- [--deck ira|hala|dorinthea|bravo|iyslander|florian|levia|dromai|arakni] [--bot …] [--niveau b0|b1|b2|b3|b3c] [--graine N]
 //!
 //! Par défaut : vous jouez Hala, le bot joue Dorinthea, graine tirée de l'heure.
-//! Le bot est B3 par défaut (le plus fort mesuré : recherche ISMCTS avec
-//! l'évaluation apprise, voir `docs/bots.md`) ; `--niveau b0` le fait jouer
+//! Le bot est le « B3 combiné » par défaut (`b3c`, le plus fort mesuré : B3
+//! qui calcule 3 fois plus, compare ses coups sur les mêmes mains et simule
+//! avec son imitateur, voir `docs/bots.md`) ; `--niveau b3` donne l'ancien
+//! B3, environ 4 fois plus rapide ; `--niveau b0` le fait jouer
 //! au hasard, `--niveau b1` donne le bot heuristique, `--niveau b2` la
 //! recherche sans évaluation apprise (variantes : `b2-500ms`, `b2-1000`…).
 
@@ -48,7 +50,7 @@ fn main() {
             std::process::exit(1);
         }
     };
-    let niveau = valeur("--niveau").unwrap_or_else(|| "b3".into());
+    let niveau = valeur("--niveau").unwrap_or_else(|| fab_ai::NIVEAU_PARTIE.into());
     let Some(mut bot) = creer_agent(&niveau, graine ^ 0x5A5A) else {
         eprintln!(
             "Erreur : niveau de bot inconnu « {niveau} » (connus : {}, b2-N)",
