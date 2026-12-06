@@ -312,21 +312,18 @@ appris) : 50,5 % sur 800 parties, rien de mesurable. Autres angles
 (note plus riche, fins de partie exactes sur 2 tours, ouvertures par
 matchup) et point de reprise : `docs/journal/2026-12-05-racine-appariee.md`.
 
-**Voir plusieurs tours d'avance (2026-12-04, en cours, branche
-`claude/project-thread-2nd9xq`)** : dans les parties simulées de B3, les
-deux joueurs sont joués par B1 ; B3 s'imagine donc jouer comme B1 dans les
-tours suivants (Florian n'y accumule jamais). Essai : remplacer B1 par un
-petit B3 dans les parties simulées. Option `g` (`b3-100g1k10` : toutes les
-parties simulées guidées pendant 1 tour par un B3 à 10 itérations) : 39 %
-contre B3, autant que `b3-100` seul (40,6 %), donc rien gagné ; trop cher.
-Option `w` (`b3-300w24` : B3 normal, puis ses 3 meilleures options rejouées
-dans 24 mondes avec 2 tours guidés par un B3 à 20 itérations, ≈ 70 s de
-calcul par partie au lieu de 4) : 46,5 % en prenant la meilleure moyenne
-(trop de bruit avec 24 mondes). Version qui ne change d'avis qu'avec un
-écart net (`z2`, `b3-300w32`) : 54,8 % sur 400 parties (≈ +33 Elo, non
-significatif), mais B3 à 1 000 itérations fait autant pour 8 fois moins de calcul ;
-à confirmer (travaux de nuit `plusieurs-tours` et `temoin-calcul`). Point de reprise :
-`docs/journal/2026-12-04-plusieurs-tours.md`.
+**Voir plusieurs tours d'avance (2026-12-04 au 06/12, arrêté)** : dans
+les parties simulées de B3, les deux joueurs sont joués par B1. Essai :
+les faire jouer par un petit B3 (options `g` et `w` de B3, inchangé par
+défaut). Meilleure version `b3-300w32` (B3, puis ses 3 meilleures options
+rejouées dans 32 mondes avec 2 tours guidés ; change d'avis seulement avec
+un écart net) : 54,1 % contre B3 sur 1 000 parties (≈ +28 Elo), pour
+≈ 30 fois le calcul de B3. Le témoin `b3-1000` (plus d'itérations
+seulement) fait mieux : **56,4 % sur 600 parties, +45 Elo (+17 à +73)**,
+pour ≈ 3 fois le calcul. Les tours guidés n'apportent rien de plus que du
+calcul : piste arrêtée. Suite possible : B3 à 1 000 itérations comme
+niveau de l'appli (à décider), puis chantier 3 (B1 qui imite B3).
+Journal : `docs/journal/2026-12-04-plusieurs-tours.md`.
 
 **Chantier 2 « planifier le tour entier » (2026-12-02, fait)** : bot
 `plan` (`fab_ai::plan_tour`), **+26 Elo contre B3** (54,0 % sur 1 600
