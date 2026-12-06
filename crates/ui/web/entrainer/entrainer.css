@@ -69,3 +69,5 @@
 .en-hub .ht .txt p { margin: 0; color: var(--muted); font-size: .9rem; text-align: center; }
 .en-puce .en-ava { display: inline-block; width: 22px; height: 22px; margin: -3px 7px -3px -7px; vertical-align: middle; border-radius: 50%; background-color: #0b0e14; background-image: var(--art); background-size: 175% auto; background-position: 50% 21%; border: 1px solid var(--line); }
 #en-retour[hidden] { display: none; }
+/* Explication du niveau choisi, sous le menu (tournoi). */
+.en-form .en-aide { margin: 0; width: 0; min-width: 100%; line-height: 1.35; }

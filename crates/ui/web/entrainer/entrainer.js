@@ -13,9 +13,25 @@
   const elo = (e) => (e == null ? "–" : e >= 800 ? "≥ +800" : e <= -800 ? "≤ −800" : (e >= 0 ? "+" : "") + Math.round(e));
   const duree = (s) => { s = Math.round(s); return s < 60 ? s + " s" : s < 3600 ? Math.floor(s / 60) + " min " + (s % 60) + " s" : Math.floor(s / 3600) + " h " + Math.floor((s % 3600) / 60) + " min"; };
   const date = (t) => new Date(t * 1000).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
-  // Niveaux des bots en mots de joueur (docs/bots.md, « Les bots »).
-  const NIVEAUX = { b0: "B0 · joue au hasard", b1: "B1 · règles fixes", b2: "B2 · cherche le meilleur coup", b3: "B3 · cherche, avec évaluation apprise" };
-  const opts = (liste, choisi) => liste.map((b) => `<option value="${esc(b)}"${b === choisi ? " selected" : ""}>${esc(NIVEAUX[b] || b.toUpperCase())}</option>`).join("");
+  // Niveaux des bots en mots de joueur (docs/bots.md, « Les bots ») : nom
+  // dans le menu, nom court dans les résultats, explication sous le menu.
+  const NIVEAUX = {
+    b0: ["B0 · joue au hasard", "B0", "Choisit au hasard parmi les coups permis."],
+    b1: ["B1 · règles fixes", "B1", "Suit des règles écrites à la main, sans calculer."],
+    b2: ["B2 · cherche le meilleur coup", "B2", "Imagine 300 suites de partie pour chaque décision et garde le coup qui gagne le plus souvent."],
+    b3: ["B3 · cherche, avec évaluation apprise", "B3", "Le niveau du jeu : comme B2, avec une évaluation des positions apprise en jouant contre lui-même."],
+    // Réglages de B3 mesurés meilleurs que B3 (docs/bots.md ; le jeu garde B3).
+    "b3-1000": ["B3 · calcule 3 fois plus", "B3 calcul ×3", "Imagine 1 000 suites de partie par décision au lieu de 300, donc environ 3 fois plus lent. Mesuré : +45 Elo contre B3 sur 600 parties (nuit du 5/12)."],
+    "b3-300x1": ["B3 · compare ses coups sur les mêmes mains", "B3 mêmes mains", "Essaie tous ses coups possibles contre les mêmes mains adverses et le même ordre des decks imaginés, pour les comparer à armes égales. À peine plus lent. Mesuré : +41 Elo contre B3 sur 1 200 parties, puis +23 sur 600 parties contre un B3 qui calcule un peu plus que lui (nuit du 5/12)."],
+    "b3-300i1": ["B3 · simule avec son imitateur", "B3 imitateur", "Dans les suites de partie qu'il imagine, fait jouer un petit bot qui imite ses propres choix, au lieu de B1. Mesuré : +30 Elo contre B3 sur 1 600 parties, pas encore confirmé par une nuit."],
+    "b3-1000x1i1": ["B3 · les trois réglages ensemble", "B3 combiné", "Calcule 3 fois plus, compare sur les mêmes mains et simule avec son imitateur. Environ 4 fois plus lent que B3. Mesure en cours."],
+  };
+  const RENFORCES = ["b3-1000", "b3-300x1", "b3-300i1", "b3-1000x1i1"];
+  const nomBot = (b) => (NIVEAUX[b] ? NIVEAUX[b][1] : String(b).toUpperCase());
+  const option = (b, choisi) => `<option value="${esc(b)}"${b === choisi ? " selected" : ""}>${esc(NIVEAUX[b] ? NIVEAUX[b][0] : b.toUpperCase())}</option>`;
+  const opts = (liste, choisi) => liste.map((b) => option(b, choisi)).join("")
+    + `<optgroup label="B3 renforcé (réglages mesurés, plus lents)">${RENFORCES.map((b) => option(b, choisi)).join("")}</optgroup>`;
+  const aideBot = (sel, p) => { p.textContent = NIVEAUX[sel.value] ? NIVEAUX[sel.value][2] : ""; };
   const SIDES = [["appris", "plan appris (conseillé)"], ["liste", "liste telle quelle"], ["general", "plan général"], ["hasard", "au hasard"]];
   // Parties jouées en même temps : par défaut, tous les cœurs de l'ordinateur sauf un.
   const FILS = Math.max(1, (navigator.hardwareConcurrency || 4) - 1);
@@ -57,10 +73,12 @@
         <div class="en-form">
           <fieldset><legend>Bot A</legend>
             <label>Niveau <select id="en-bot-a"></select></label>
-            <label>Side <select id="en-side-a">${sides("appris")}</select></label></fieldset>
+            <label>Side <select id="en-side-a">${sides("appris")}</select></label>
+            <p class="en-aide muted petit" id="en-aide-a"></p></fieldset>
           <fieldset><legend>Bot B</legend>
             <label>Niveau <select id="en-bot-b"></select></label>
-            <label>Side <select id="en-side-b">${sides("appris")}</select></label></fieldset>
+            <label>Side <select id="en-side-b">${sides("appris")}</select></label>
+            <p class="en-aide muted petit" id="en-aide-b"></p></fieldset>
           <fieldset><legend>Parties</legend>
             <label title="Parties par paire de decks (A avec le deck de la ligne, B avec celui de la colonne)">Par paire de decks <input type="number" id="en-parties" min="1" max="100000" value="10"></label></fieldset>
         </div>
@@ -115,6 +133,8 @@
     if (!ba.options.length) {
       ba.innerHTML = opts(d.niveaux, "b1");
       bb.innerHTML = opts(d.niveaux, "b0");
+      aideBot(ba, $("en-aide-a"));
+      aideBot(bb, $("en-aide-b"));
     }
     const coches = new Set([...document.querySelectorAll("#en-liste-decks input:checked")].map((i) => i.value));
     const premier = !document.querySelector("#en-liste-decks input");
@@ -144,6 +164,8 @@
   $("en-liste-decks").addEventListener("change", compter);
   $("en-parties").addEventListener("input", compter);
   for (const id of ["en-bot-a", "en-bot-b", "en-threads"]) $(id).addEventListener("change", compter);
+  $("en-bot-a").addEventListener("change", () => aideBot($("en-bot-a"), $("en-aide-a")));
+  $("en-bot-b").addEventListener("change", () => aideBot($("en-bot-b"), $("en-aide-b")));
   $("en-tous").onclick = () => { document.querySelectorAll("#en-liste-decks input").forEach((i) => (i.checked = true)); compter(); };
   $("en-aucun").onclick = () => { document.querySelectorAll("#en-liste-decks input").forEach((i) => (i.checked = false)); compter(); };
 
@@ -184,7 +206,7 @@
     if (!v || v.aucun) return;
     dernier = v;
     const r = v.reglage, t = v.total_a, decks = r.decks;
-    const [A, B] = r.bots.map((b) => b.toUpperCase());
+    const [A, B] = r.bots.map(nomBot);
     $("en-lancer").hidden = !!v.en_cours;
     $("en-arreter").hidden = !v.en_cours;
     const part = v.total ? v.fait / v.total : 0;
@@ -205,7 +227,7 @@
     const classement = v.classement.map((c, k) => `<tr><td class="num">${k + 1}</td><td>${esc(c.deck)}</td><td class="muted">${esc(c.heros)}</td><td class="num">${elo(c.elo)}</td></tr>`).join("");
     $("en-resultat").hidden = false;
     $("en-resultat").innerHTML = `<div class="en-res-tete"><h2>${depuisHistorique ? "Tournoi du " + date(v.date) : v.en_cours ? "Tournoi en cours" : "Dernier tournoi"}</h2>
-        <span class="muted">${A} (side ${esc(r.sides[0])}) contre ${B} (side ${esc(r.sides[1])}), ${decks.length} decks, ${r.parties} parties par paire, graine ${r.graine}</span>
+        <span class="muted">${A} (side ${esc(r.sides[0])}) contre ${B} (side ${esc(r.sides[1])}), ${decks.length} decks, ${r.parties} partie${r.parties > 1 ? "s" : ""} par paire, graine ${r.graine}</span>
         <span class="en-export"><button class="btn small quiet" id="en-json">Exporter (JSON)</button><button class="btn small quiet" id="en-csv">Matrice (CSV)</button></span></div>
       <div class="en-prog"><div class="barre"><i style="width:${(100 * part).toFixed(1)}%"></i></div>
         <span class="num">${v.fait} / ${v.total}</span><span class="muted">${duree(v.secondes)}, ${v.parties_par_s.toFixed(1)} parties/s${reste ? ", encore ≈ " + duree(reste) : ""}${v.arret ? " · " + esc(v.arret) : ""}</span></div>
@@ -253,7 +275,7 @@
     const div = $("en-historique");
     if (!h.tournois.length) { div.innerHTML = `<p class="muted" title="Dossier : ${esc(h.dossier)}">Aucun tournoi fini pour l'instant. Chaque tournoi fini s'ajoute ici.</p>`; return; }
     div.innerHTML = `<table><tbody>${h.tournois.map((t) => `<tr><td class="num">${date(t.date)}</td>
-        <td>${esc(t.reglage.bots.join(" / ").toUpperCase())}</td><td class="muted">${t.reglage.decks.length} decks, ${t.fait} parties</td>
+        <td>${esc(t.reglage.bots.map(nomBot).join(" / "))}</td><td class="muted">${t.reglage.decks.length} decks, ${t.fait} parties</td>
         <td class="num">${pct(t.total_a.score)}</td><td class="num">${elo(t.total_a.elo)}</td>
         <td><button class="btn small" data-voir="${esc(t.nom)}">Voir</button><button class="btn small quiet" data-oublier="${esc(t.nom)}" title="Retirer de l'historique">✕</button></td></tr>`).join("")}</tbody></table>`;
   }

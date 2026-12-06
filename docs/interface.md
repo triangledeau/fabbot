@@ -284,7 +284,12 @@ de A et de B, le nombre de parties par paire de decks, et lancez. La
 matrice se remplit pendant les parties (score de A en %, ligne = deck de
 A, colonne = deck de B), avec le score total, l'écart d'Elo et son
 intervalle à 95 %, et un classement des decks (utile quand A et B sont le
-même bot). **Banc SPRT** : le tournoi s'arrête dès que le test tranche
+même bot). Le menu **Niveau** propose B0 à B3, puis, sous « B3 renforcé »,
+les réglages de B3 mesurés meilleurs que B3 (`b3-1000`, `b3-300x1`,
+`b3-300i1`, `b3-1000x1i1`, voir `docs/bots.md`) ; une phrase sous chaque
+menu explique le niveau choisi et ce qu'il a donné. Les noms courts
+(« B3 calcul ×3 »…) servent dans les résultats ; la partie contre le bot
+garde B3. **Banc SPRT** : le tournoi s'arrête dès que le test tranche
 entre « A n'a pas d'avance » et « A a au moins l'avance demandée »
 (5 % d'erreur de chaque côté). Chaque tournoi fini va dans
 `sauvegardes/tournois/` (liste « Historique », bouton Voir), et s'exporte
