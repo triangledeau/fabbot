@@ -511,6 +511,36 @@ place pour des essais plus fins (lecture des blocs et des passes).
 0,3 × moyenne de leurs 25 % pires mondes. Contre `b3-300x1` à calcul
 identique : 50,4 % sur 800 parties, **neutre**.
 
+### Fin de partie exacte (`exact`, 2026-12-06)
+
+Bot `exact` (`fab_ai::fin_exacte`) : à chaque décision de son tour, il
+cherche une **victoire certaine avant la fin du tour** (recherche « et /
+ou » : une de mes options suffit, toutes les réponses de l'adversaire
+doivent perdre : blocs, réactions, instants, préventions). La preuve doit
+tenir pour **toutes les mains adverses possibles à profil près** (une carte
+sans capacité pendant mon tour ne compte que par ses valeurs imprimées),
+jusqu'à 300 mains ; au-delà, dans 16 mondes au hasard. Prouvé : il joue la
+ligne ; sinon B3 décide. Un filtre coopératif (l'adversaire ne se défend
+pas) écarte la plupart des décisions en 1 à 2 ms.
+
+Réglages (`exact-…`, puis `+bot` pour le bot de secours, B3 par défaut) :
+`m16` mondes au hasard, `n20000` noeuds par preuve, `f5000` noeuds du
+filtre, `p300` plafond des mains par profil (`p0` : mondes au hasard
+seulement). Mesure : `cargo run --release -p fab-sim --bin fin-exacte --
+--parties 400`.
+
+| Bot | Contre B3 (400 parties) | Tours prouvés | Preuves démenties |
+|---|---|---|---|
+| `exact-p0` (16 mondes au hasard) | 49,8 % | 87 | 1 |
+| `exact` (mains par profil) | 49,8 % | 77 | 0 |
+| `exact-f1` (témoin : B3 seul) | 49,8 % | – | – |
+
+Les trois versions donnent les **mêmes parties** (197 victoires,
+4 nulles) : B3 trouvait déjà chacun des létaux prouvés. Les preuves
+arrivent toujours au dernier tour de la partie. Coût : ≈ 17 % du temps de
+jeu. B3 reste le bot par défaut. Suite : preuves sur deux tours (journal
+`docs/journal/2026-12-06-fin-exacte.md`).
+
 ## La phase de side (étape 6)
 
 Avant chaque partie, chaque joueur choisit son équipement et les 40 cartes
