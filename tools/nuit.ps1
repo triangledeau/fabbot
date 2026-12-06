@@ -31,8 +31,8 @@
 #                     les suivants ne sont pas lances ;
 #    -Discret       : priorite basse (pour garder le PC utilisable le jour) ;
 #    -SansMiseAJour : ne fait pas le « git pull » ;
-#    -Planifie      : lancement par la tache planifiee (23 h, deverrouillage
-#                     ou reveil du PC) : le script ne fait rien hors de la
+#    -Planifie      : lancement par la tache planifiee (23 h, ou rattrapage
+#                     d'un depart manque) : le script ne fait rien hors de la
 #                     plage -Heure .. -Fin (moins 1 h), ni si la nuit a deja
 #                     ete lancee ;
 #    -Heure 23:00   : debut de la plage (avec -Planifie) ;
@@ -54,10 +54,10 @@ $racine = Split-Path -Parent $PSScriptRoot
 Set-Location $racine
 
 # --- Lancement planifié : une seule fois par nuit, dans la plage horaire -----
-# La tâche planifiée part à 23 h, mais aussi au déverrouillage et au réveil
-# du PC : une Surface en veille moderne ne se réveille pas toujours à l'heure
-# (nuit du 27 au 28/11 : départ à 00:52). Hors de la plage, ou si la nuit a
-# déjà été lancée, on s'arrête tout de suite.
+# La tâche planifiée part à 23 h. Les déclencheurs « déverrouillage » et
+# « réveil » du PC ont été retirés le 06/12 ; Windows peut encore rattraper
+# un départ manqué (Surface en veille à 23 h). Hors de la plage, ou si la
+# nuit a déjà été lancée, on s'arrête tout de suite.
 if ($Planifie) {
     $maintenant = Get-Date
     $hDebut = [datetime]::ParseExact($Heure, "HH:mm", $null).TimeOfDay
