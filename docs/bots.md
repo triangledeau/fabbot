@@ -511,6 +511,27 @@ place pour des essais plus fins (lecture des blocs et des passes).
 0,3 × moyenne de leurs 25 % pires mondes. Contre `b3-300x1` à calcul
 identique : 50,4 % sur 800 parties, **neutre**.
 
+### Les trois réglages ensemble (`b3-1000x1i1`, 2026-12-06)
+
+1 000 itérations, racine appariée (`x1`) et parties simulées jouées par
+l'imitateur (`i1`). Contre B3, 4 × 100 parties (graines 41 à 44,
+`fab-sim --tournoi --bots b3-1000x1i1 b3 --games 1 --seed 4x`, conteneur
+à 4 threads, environ 7 min par tranche) :
+
+| Graine | Score | Elo (95 %) |
+|---|---|---|
+| 41 | 64,5 % | +104 (+36 à +180) |
+| 42 | 62,0 % | +85 (+17 à +160) |
+| 43 | 62,0 % | +85 (+17 à +160) |
+| 44 | 62,5 % | +89 (+21 à +164) |
+| **les 400 parties** | **62,7 % (250 V, 148 D, 2 N)** | **≈ +91 (+56 à +127)** |
+
+Le meilleur réglage mesuré à ce jour (b3-1000 seul : +45 ; x1 : +41 ;
+i1 : +30). Coût : environ 4 fois le calcul de B3 (100 parties contre B3
+en 420 s, B3 contre B3 en 170 s). B3 par défaut inchangé. Ces quatre
+réglages sont proposés dans le menu des tournois de l'appli, sous
+« B3 renforcé » (`crates/ui/web/entrainer/entrainer.js`).
+
 ### Fin de partie exacte (`exact`, 2026-12-06)
 
 Bot `exact` (`fab_ai::fin_exacte`) : à chaque décision de son tour, il
