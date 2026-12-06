@@ -412,7 +412,7 @@ const botAuHasard = new Set(); // matchs lancés avec « Deck du bot : Au hasard
 
 const NIVEAUX_BOT = [
   ["b0", "Niveau 0 (hasard)"], ["b1", "Niveau 1 (règles fixes)"], ["b2", "Niveau 2 (réfléchit)"],
-  ["b3", "Niveau 3 (évaluation apprise)"], ["reflechi-partie-5m", "Réfléchi, 5 min pour la partie"],
+  ["b3c", "Niveau 3 (B3 combiné)"], ["b3", "Niveau 3 rapide (ancien B3)"], ["reflechi-partie-5m", "Réfléchi, 5 min pour la partie"],
   ["reflechi-partie-10m", "Réfléchi, 10 min pour la partie"], ["reflechi-partie-15m", "Réfléchi, 15 min pour la partie"],
   ["reflechi", "Réfléchi, jusqu'à 2 min par décision"],
   ["b2-500ms", "Niveau 2, ½ s par décision"], ["b2-1000", "Niveau 2, 1 000 essais"],

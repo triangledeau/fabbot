@@ -19,12 +19,12 @@
     b0: ["B0 · joue au hasard", "B0", "Choisit au hasard parmi les coups permis."],
     b1: ["B1 · règles fixes", "B1", "Suit des règles écrites à la main, sans calculer."],
     b2: ["B2 · cherche le meilleur coup", "B2", "Imagine 300 suites de partie pour chaque décision et garde le coup qui gagne le plus souvent."],
-    b3: ["B3 · cherche, avec évaluation apprise", "B3", "Le niveau du jeu : comme B2, avec une évaluation des positions apprise en jouant contre lui-même."],
-    // Réglages de B3 mesurés meilleurs que B3 (docs/bots.md ; le jeu garde B3).
+    b3: ["B3 · cherche, avec évaluation apprise", "B3", "Comme B2, avec une évaluation des positions apprise en jouant contre lui-même. Témoin des tournois et des nuits ; en partie, c'est le « Niveau 3 rapide »."],
+    // Réglages de B3 mesurés meilleurs que B3 (docs/bots.md ; le jeu prend b3-1000x1i1, alias b3c).
     "b3-1000": ["B3 · calcule 3 fois plus", "B3 calcul ×3", "Imagine 1 000 suites de partie par décision au lieu de 300, donc environ 3 fois plus lent. Mesuré : +45 Elo contre B3 sur 600 parties (nuit du 5/12)."],
     "b3-300x1": ["B3 · compare ses coups sur les mêmes mains", "B3 mêmes mains", "Essaie tous ses coups possibles contre les mêmes mains adverses et le même ordre des decks imaginés, pour les comparer à armes égales. À peine plus lent. Mesuré : +41 Elo contre B3 sur 1 200 parties, puis +23 sur 600 parties contre un B3 qui calcule un peu plus que lui (nuit du 5/12)."],
     "b3-300i1": ["B3 · simule avec son imitateur", "B3 imitateur", "Dans les suites de partie qu'il imagine, fait jouer un petit bot qui imite ses propres choix, au lieu de B1. Mesuré : +30 Elo contre B3 sur 1 600 parties, pas encore confirmé par une nuit."],
-    "b3-1000x1i1": ["B3 · les trois réglages ensemble", "B3 combiné", "Calcule 3 fois plus, compare sur les mêmes mains et simule avec son imitateur. Environ 4 fois plus lent que B3. Mesuré : +91 Elo contre B3 sur 400 parties (62,7 %, le 6/12), le meilleur réglage mesuré à ce jour."],
+    "b3-1000x1i1": ["B3 · les trois réglages ensemble", "B3 combiné", "Calcule 3 fois plus, compare sur les mêmes mains et simule avec son imitateur. Environ 4 fois plus lent que B3. Mesuré : +91 Elo contre B3 sur 400 parties (62,7 %), puis +79 Elo sur 640 parties (61,2 %) le 6/12. Le meilleur réglage mesuré, devenu le niveau 3 des parties."],
   };
   const RENFORCES = ["b3-1000", "b3-300x1", "b3-300i1", "b3-1000x1i1"];
   const nomBot = (b) => (NIVEAUX[b] ? NIVEAUX[b][1] : String(b).toUpperCase());

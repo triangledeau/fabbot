@@ -292,9 +292,16 @@ précédent si l'épée a quitté ce maillon (notes de Mastery Pack Warrior).
 **Les trois réglages ensemble (2026-12-06)** : `b3-1000x1i1` fait
 **62,7 % contre B3 sur 400 parties (≈ +91 Elo, +56 à +127)**, environ 4
 fois le calcul de B3 ; proposé avec `b3-1000`, `b3-300x1` et `b3-300i1`
-dans le menu des tournois de l'appli (« B3 renforcé »). B3 par défaut
-inchangé : à confirmer la nuit, puis à décider avec Antoine. Journal :
-`docs/journal/2026-12-06-tournois-b3-renforce.md`.
+dans le menu des tournois de l'appli (« B3 renforcé »). Confirmé par
+Antoine le soir : 61,2 % sur 640 parties (+79 Elo, +52 à +107).
+**Changement de référence (2026-12-06) : en partie contre le joueur, le
+niveau 3 par défaut est désormais `b3c` (= `b3-1000x1i1`, « B3 combiné »).
+Le nom `b3` garde son sens (ancien B3, 300 itérations) et reste le témoin
+des tournois, épreuves et nuits** : ne pas le remplacer par `b3c` dans les
+mesures. Environ 0,1 s par décision (`fab-sim --bin chrono`). L'appli
+Android garde `b3` (zone de l'autre compte). Journaux :
+`docs/journal/2026-12-06-tournois-b3-renforce.md`,
+`docs/journal/2026-12-06-b3-combine-par-defaut.md`.
 
 **Chantier 3 : un bot simple qui imite B3 (2026-12-05, 1re génération
 fusionnée, à confirmer par les nuits)** : politique apprise sur les choix

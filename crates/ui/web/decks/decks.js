@@ -25,7 +25,8 @@
     ["b0", "Niveau 0 : joue au hasard (B0)"],
     ["b1", "Niveau 1 : règles fixes, joue vite (B1)"],
     ["b2", "Niveau 2 : réfléchit plusieurs coups (B2)"],
-    ["b3", "Niveau 3 : B2 avec une évaluation apprise (B3)"],
+    ["b3c", "Niveau 3 : le plus fort mesuré (B3 combiné)"],
+    ["b3", "Niveau 3 rapide : l'ancien B3, 4 fois plus rapide"],
     ["b2-500ms", "Niveau 2, une demi-seconde par décision"],
     ["b2-1000", "Niveau 2, 1 000 essais par décision"],
   ];
@@ -76,10 +77,10 @@
 
   // ---------- état ----------
   let MES = [], BOT = [], ARCH_MES = [], HEROS = [];
-  // Niveau par défaut : B3, le plus fort mesuré (docs/bots.md). Les choix
-  // enregistrés avant ce changement (marque `n3` absente) repassent une fois à B3.
-  const SEL = Object.assign({ moi: null, bot: "hasard", niveau: "b3", manches: "2" }, lire("arsenal-jouer", {}));
-  if (!SEL.n3) { SEL.niveau = "b3"; SEL.n3 = 1; }
+  // Niveau par défaut : le B3 combiné (b3c), le plus fort mesuré (docs/bots.md).
+  const SEL = Object.assign({ moi: null, bot: "hasard", niveau: "b3c", manches: "2" }, lire("arsenal-jouer", {}));
+  // 2026-12-06 : le B3 combiné devient le niveau par défaut (une fois).
+  if (!SEL.n4) { SEL.niveau = "b3c"; SEL.n3 = SEL.n4 = 1; }
   const sauverSel = () => ecrire("arsenal-jouer", SEL);
   let ARCH_BOT = new Set(lire("arsenal-bot-archives", []));
   const tous = () => [...MES, ...BOT];
@@ -136,7 +137,7 @@
     if (SEL.bot !== "hasard" && !bot.concat(jouablesMes).some((d) => d.id === SEL.bot)) SEL.bot = "hasard";
     s.value = SEL.bot;
     $("dk-s-niveau").value = SEL.niveau;
-    if (!$("dk-s-niveau").value) { SEL.niveau = "b3"; $("dk-s-niveau").value = "b3"; }
+    if (!$("dk-s-niveau").value) { SEL.niveau = "b3c"; $("dk-s-niveau").value = "b3c"; }
     $("dk-s-manches").value = SEL.manches;
     sauverSel();
     duel();

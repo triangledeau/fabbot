@@ -36,6 +36,16 @@ pub use b2::IsmctsAgent;
 /// aussi un nombre d'itérations par décision : `b2-1000`.
 pub const BOTS: [&str; 4] = ["b0", "b1", "b2", "b3"];
 
+/// Niveau proposé par défaut au joueur qui affronte le bot (appli, `fab-ui`) :
+/// « B3 combiné », alias [`B3_COMBINE`]. Depuis le 2026-12-06 : 61,2 % contre
+/// B3 sur 640 parties (+79 Elo, de +52 à +107), environ 4 fois plus de calcul.
+/// `b3` reste l'ancien B3, témoin des tournois et des nuits.
+pub const NIVEAU_PARTIE: &str = "b3c";
+
+/// Réglages du « B3 combiné » (`b3c`) : calcul ×3 (1 000 itérations), racine
+/// appariée (`x1`), parties simulées par l'imitateur de B3 (`i1`).
+pub const B3_COMBINE: &str = "b3-1000x1i1";
+
 /// Crée un bot à partir de son nom court ; `graine` règle son hasard.
 ///
 /// Variantes de B2 (voir [`b2::ReglagesB2::depuis_nom`]) : `b2-1000`
@@ -43,10 +53,16 @@ pub const BOTS: [&str; 4] = ["b0", "b1", "b2", "b3"];
 /// décision), `b2-200t4` (parties simulées arrêtées après 4 tours),
 /// `b2-200a` (parties simulées par B0).
 ///
+/// `b3c` : « B3 combiné » ([`B3_COMBINE`]), niveau par défaut en partie.
+///
 /// Niveau réfléchi (voir [`reflechi::ReglagesReflechi::depuis_nom`]) :
 /// `reflechi` (2 minutes au plus par décision), `reflechi-30s`,
 /// `reflechi-5m`. Il n'est pas dans [`BOTS`] : trop lent pour les tournois.
 pub fn creer_agent(nom: &str, graine: u64) -> Option<Box<dyn Agent + Send>> {
+    // « B3 combiné », le niveau des parties contre le joueur.
+    if nom.eq_ignore_ascii_case(NIVEAU_PARTIE) {
+        return creer_agent(B3_COMBINE, graine);
+    }
     // Létal garanti joué devant un autre bot (B3 par défaut) : `exact`,
     // `exact-m16n20000`, `exact+b3-1000` (voir [`fin_exacte`]).
     if let Some(r) = nom.strip_prefix("exact") {
@@ -242,5 +258,14 @@ mod tests {
             let i = bot.rng.below(decision.options.len() as u32) as usize;
             assert!(i < 3);
         }
+    }
+
+    #[test]
+    fn le_niveau_de_partie_b3c_est_le_b3_combine() {
+        assert!(bot_connu(NIVEAU_PARTIE));
+        assert!(bot_connu("B3C"));
+        assert!(bot_connu(B3_COMBINE));
+        // L'ancien B3 reste disponible sous son nom, témoin des mesures.
+        assert!(bot_connu("b3"));
     }
 }

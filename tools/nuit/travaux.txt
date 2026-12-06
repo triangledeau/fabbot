@@ -7,6 +7,10 @@
 # git (data\b3\evaluation.txt, data\side\b1.txt...) : sinon la mise à jour
 # du lendemain (Jouer.bat) est bloquée. Utiliser --sortie resultats\...
 #
+# Noms de bots : « b3 » = l'ancien B3 (300 itérations), témoin de toutes
+# les mesures ; le niveau des parties contre le joueur est « b3c »
+# (b3-1000x1i1, depuis le 2026-12-06).
+#
 # Deux sections :
 #   [ameliorer] : lancé chaque nuit, pour faire progresser le bot ;
 #   [mesurer]   : lancé seulement si le bot a changé depuis la dernière

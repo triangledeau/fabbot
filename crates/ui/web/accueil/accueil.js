@@ -48,7 +48,7 @@
       if (e && e.reglages && !e.erreur) {
         const m = e.match || {};
         const fini = m.gagnant ? " (terminé)" : "";
-        const titre = `Match en cours${fini} : ${nomDeck(e.reglages.deck)} contre ${nomDeck(e.reglages.deck_bot)} (bot ${String(e.reglages.niveau).toUpperCase()})`;
+        const titre = `Match en cours${fini} : ${nomDeck(e.reglages.deck)} contre ${nomDeck(e.reglages.deck_bot)} (bot ${e.reglages.niveau === "b3c" ? "B3 combiné" : String(e.reglages.niveau).toUpperCase()})`;
         r.innerHTML = `<div class="row"><span class="lib" title="${esc(titre)}"><b>${esc(nomDeck(e.reglages.deck))} – ${esc(nomDeck(e.reglages.deck_bot))}</b> <span class="num">${m.vous ?? 0}–${m.bot ?? 0}</span></span>
           <a class="btn small primary" href="#partie">Reprendre</a><a class="btn small quiet" href="#nouveau-match" title="Nouveau match">Nouveau</a></div>`;
         r.hidden = false;

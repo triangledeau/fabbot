@@ -314,7 +314,7 @@ pub fn repondre_avec_corps(methode: &str, requete: &str, corps: &[u8], etat: &mu
             if chemin == "/api/evaluation" {
                 return Reponse::json(json!({ "vous": extras::evaluation(s) }));
             }
-            let niveau = param("niveau").unwrap_or_else(|| "b3".into());
+            let niveau = param("niveau").unwrap_or_else(|| fab_ai::NIVEAU_PARTIE.into());
             match extras::conseil(s, &niveau) {
                 Ok((i, texte)) => {
                     Reponse::json(json!({ "i": i, "texte": texte, "niveau": niveau }))
@@ -326,7 +326,7 @@ pub fn repondre_avec_corps(methode: &str, requete: &str, corps: &[u8], etat: &mu
             let Some(m) = etat.partie.as_mut() else {
                 return Reponse::erreur(400, "aucun match en cours");
             };
-            let niveau = param("niveau").unwrap_or_else(|| "b3".into());
+            let niveau = param("niveau").unwrap_or_else(|| fab_ai::NIVEAU_PARTIE.into());
             let i = match extras::session(m).and_then(|s| extras::conseil(s, &niveau)) {
                 Ok((i, _)) => i,
                 Err(e) => return Reponse::erreur(400, e),

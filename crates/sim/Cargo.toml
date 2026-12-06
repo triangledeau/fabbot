@@ -38,6 +38,10 @@ path = "src/bin/mains_probables.rs"
 name = "fin-exacte"
 path = "src/bin/fin_exacte.rs"
 
+[[bin]]
+name = "chrono"
+path = "src/bin/chrono.rs"
+
 [dependencies]
 fab-engine.workspace = true
 fab-ai.workspace = true

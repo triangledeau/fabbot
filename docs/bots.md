@@ -528,9 +528,25 @@ l'imitateur (`i1`). Contre B3, 4 × 100 parties (graines 41 à 44,
 
 Le meilleur réglage mesuré à ce jour (b3-1000 seul : +45 ; x1 : +41 ;
 i1 : +30). Coût : environ 4 fois le calcul de B3 (100 parties contre B3
-en 420 s, B3 contre B3 en 170 s). B3 par défaut inchangé. Ces quatre
+en 420 s, B3 contre B3 en 170 s). Ces quatre
 réglages sont proposés dans le menu des tournois de l'appli, sous
 « B3 renforcé » (`crates/ui/web/entrainer/entrainer.js`).
+
+**Confirmé puis adopté (2026-12-06, soir)** : tournoi d'Antoine dans
+l'appli, `b3-1000x1i1` contre `b3`, **61,2 % sur 640 parties (+79 Elo, +52
+à +107)**. Gain surtout avec Bravo, Dromai et Ira (76 à 79 %), presque nul
+avec Aurora, Iyslander et Hala (45 à 50 %) ; 9 nuls avec Florian.
+Depuis, c'est **le niveau 3 des parties contre le joueur** : alias `b3c`
+(`fab_ai::NIVEAU_PARTIE`, réglages `fab_ai::B3_COMBINE`), niveau par défaut
+de l'appli, de `fab-web` et de `fab-ui`. **`b3` garde son sens** (l'ancien
+B3, 300 itérations) : c'est toujours le témoin des tournois, des épreuves
+et des nuits ; dans l'appli il s'appelle « Niveau 3 rapide (ancien B3) ».
+
+Temps de réflexion (`cargo run --release -p fab-sim --bin chrono -- --bots
+b3c,b3 --parties 6`, une partie à la fois, conteneur) : `b3c` **0,09 s par
+décision en médiane**, 0,18 s au 9e décile, 0,41 s au plus, 9 s de
+réflexion par partie en médiane (21 s au plus) ; `b3` : 0,02 s, 0,04 s,
+0,10 s, 2 s par partie.
 
 ### Fin de partie exacte (`exact`, 2026-12-06)
 
