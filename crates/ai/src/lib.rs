@@ -19,6 +19,7 @@ pub mod b3;
 pub mod defense;
 pub mod determinisation;
 pub mod elo;
+pub mod fin_exacte;
 pub mod imitation;
 pub mod impasse;
 pub mod mains_probables;
@@ -46,6 +47,21 @@ pub const BOTS: [&str; 4] = ["b0", "b1", "b2", "b3"];
 /// `reflechi` (2 minutes au plus par décision), `reflechi-30s`,
 /// `reflechi-5m`. Il n'est pas dans [`BOTS`] : trop lent pour les tournois.
 pub fn creer_agent(nom: &str, graine: u64) -> Option<Box<dyn Agent + Send>> {
+    // Létal garanti joué devant un autre bot (B3 par défaut) : `exact`,
+    // `exact-m16n20000`, `exact+b3-1000` (voir [`fin_exacte`]).
+    if let Some(r) = nom.strip_prefix("exact") {
+        let (r, interne) = match r.split_once('+') {
+            Some((r, i)) => (r, i),
+            None => (r, "b3"),
+        };
+        let r = match r.strip_prefix('-') {
+            Some(t) => fin_exacte::ReglagesExact::depuis_nom(t)?,
+            None if r.is_empty() => fin_exacte::ReglagesExact::default(),
+            None => return None,
+        };
+        let interne = creer_agent(interne, graine)?;
+        return Some(Box::new(fin_exacte::ExactAgent::new(graine, r, interne)));
+    }
     // Politique qui imite B3 avec un autre fichier de poids : `bi@chemin`,
     // ou `b3-300i1@chemin` (parties simulées jouées par cette politique).
     let (nom, imitation) = match nom.split_once('@') {

@@ -12,7 +12,6 @@ retire en finissant.
 | 2026-11-26 | Claude | `claude/project-thread-0p5cpk` | Didacticiel « Apprendre » des règles (phase 2 du rapatriement) | `crates/ui/web/apprendre/` (nouveau), `crates/ui/src/api_apprendre.rs` (nouveau), quelques lignes dans `serveur.rs`, `index.html`, `accueil.js` |
 | 2026-11-26 | Claude | `claude/vigilant-fermat-iq5cjs` | B2/B3 : estimation qui comprend le blood debt et les cartes bannies (Levia), mesurée contre B2 | `crates/ai/src/b2.rs`, `b3.rs` (recherche seulement), `docs/bots.md` |
 | 2026-12-03 | Claude | `claude/project-thread-whq9uf` | B3 / Florian : accumuler les Runechants (menace de létal dans la note de B3, B1 qui accumule dans les parties simulées), réapprentissage et mesure | `crates/ai/src/b3.rs`, `b1.rs`, `b2.rs`, `vue.rs`, `crates/sim/src/main.rs`, `data/b3/` |
-| 2026-12-06 | Claude | `claude/project-thread-6u77ky` | Solveur exact de fin de partie : létal garanti contre toute défense, joué devant B3 (bot `exact`), mesuré contre B3 | `crates/ai/src/fin_exacte.rs` (nouveau), une ligne de `crates/ai/src/lib.rs`, `docs/bots.md`, `tools/nuit/travaux.txt` |
 | 2026-11-29 | Claude (compte Android) | `claude/lucid-keller-v2bhgx` | Appli Android, jalon 4 : tous les écrans écrits ; attend l'essai d'Antoine sur le téléphone et ses retours (brief : `docs/android.md`) | `crates/android/`, `android/`, `docs/android.md`, `docs/android/` |
 
 ## Découpage conseillé des prochaines tâches

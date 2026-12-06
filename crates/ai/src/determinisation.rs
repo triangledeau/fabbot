@@ -65,32 +65,7 @@ pub fn determiniser_avec(
 
     // Cartes cachées de l'adversaire : main + deck + arsenal face cachée.
     let caches = caches_adverses(&d, adv);
-    // Les cartes possibles : son card-pool, moins les cartes de son deck
-    // déjà vues. On part d'une liste triée : le monde imaginé ne dépend que
-    // de ce que voit le bot (un test le vérifie : B2 fait le même choix
-    // quelle que soit la vraie main adverse).
-    let mut possibles: Vec<CardId> = d.card_pools[adv.index()].clone();
-    possibles.sort_unstable();
-    let (debut, fin) = d.deck_objects[adv.index()];
-    let mut coherent = true;
-    for i in debut..fin {
-        let id = ObjectId(i);
-        if caches.binary_search(&id).is_ok() {
-            continue;
-        }
-        let vue = face_avant(&d, d.obj(id).card);
-        match possibles.binary_search(&vue) {
-            Ok(k) => {
-                possibles.remove(k);
-            }
-            Err(_) => coherent = false,
-        }
-    }
-    if !coherent || possibles.len() < caches.len() {
-        // Cas anormal : on redistribue les vraies cartes cachées.
-        possibles = caches.iter().map(|&id| d.obj(id).card).collect();
-        possibles.sort_unstable();
-    }
+    let mut possibles = cartes_possibles(&d, moi);
     rng.shuffle(&mut possibles);
     let mut caches = caches;
     if let Some((gardees, poids)) = lecture {
@@ -141,6 +116,39 @@ pub fn determiniser_avec(
     d.rng = Rng::new(rng.next_u64());
     d.record = None;
     d
+}
+
+/// Les cartes que les cartes cachées de l'adversaire de `moi` (main, deck,
+/// arsenal face cachée) peuvent être, triées : son card-pool, moins les
+/// cartes de son deck déjà vues. La liste ne dépend que de ce que voit
+/// `moi` (un test le vérifie : B2 fait le même choix quelle que soit la
+/// vraie main adverse). Cas anormal (l'adversaire a montré plus de cartes
+/// que son card-pool n'en permet) : ses vraies cartes cachées.
+pub fn cartes_possibles(g: &GameState, moi: PlayerId) -> Vec<CardId> {
+    let adv = moi.opponent();
+    let caches = caches_adverses(g, adv);
+    let mut possibles: Vec<CardId> = g.card_pools[adv.index()].clone();
+    possibles.sort_unstable();
+    let (debut, fin) = g.deck_objects[adv.index()];
+    let mut coherent = true;
+    for i in debut..fin {
+        let id = ObjectId(i);
+        if caches.binary_search(&id).is_ok() {
+            continue;
+        }
+        let vue = face_avant(g, g.obj(id).card);
+        match possibles.binary_search(&vue) {
+            Ok(k) => {
+                possibles.remove(k);
+            }
+            Err(_) => coherent = false,
+        }
+    }
+    if !coherent || possibles.len() < caches.len() {
+        possibles = caches.iter().map(|&id| g.obj(id).card).collect();
+        possibles.sort_unstable();
+    }
+    possibles
 }
 
 /// La carte « telle qu'imprimée » : face avant d'une carte retournable
