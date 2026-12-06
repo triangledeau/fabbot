@@ -60,16 +60,17 @@ les mises en veille notées par Windows pendant la nuit.
 
 **Surface en veille** : en veille moderne, Windows ne réveille pas
 toujours la Surface à l'heure (nuit du 27 au 28/11 : rien à 23 h, départ
-à 00 h 52 lors d'un réveil automatique). La tâche a donc trois
-déclencheurs : **23 h**, le **déverrouillage** de la session et la
-**sortie de veille** (réveil à la main ou automatique). À chaque
-déclenchement, `nuit.ps1 -Planifie` vérifie qu'on est dans la plage
-23 h → 6 h 30 (jusqu'à 1 h avant l'heure limite) et que la nuit n'a pas
-déjà été lancée (fichier `resultats\nuit\derniere-nuit.txt`) ; sinon il
-s'arrête tout de suite, sans rien écrire. Le propriétaire reçoit vers 23 h
-une notification sur son téléphone : réveiller la Surface suffit pour que
-la nuit parte. Le `resume.md` indique « Lancement : tâche planifiée » ou
-« à la main ».
+à 00 h 52 lors d'un réveil automatique). La tâche avait donc aussi deux
+déclencheurs « déverrouillage de la session » et « sortie de veille » ; ils
+ont été **retirés le 06/12** (la nuit partait à chaque réveil, c'était
+gênant). Il ne reste que **23 h**, avec un rattrapage possible par Windows
+d'un départ manqué. À chaque déclenchement, `nuit.ps1 -Planifie` vérifie
+qu'on est dans la plage 23 h → 6 h 30 (jusqu'à 1 h avant l'heure limite)
+et que la nuit n'a pas déjà été lancée (fichier
+`resultats\nuit\derniere-nuit.txt`) ; sinon il s'arrête tout de suite,
+sans rien écrire. Pour que la nuit parte à coup sûr : laisser la Surface
+éveillée vers 23 h, ou lancer `tools\nuit.bat` à la main. Le `resume.md`
+indique « Lancement : tâche planifiée » ou « à la main ».
 
 Après une mise à jour de `installer-nuit.ps1`, relancer
 `tools\installer-nuit.bat` une fois pour reprogrammer la tâche.
