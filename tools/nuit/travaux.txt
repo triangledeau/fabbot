@@ -43,11 +43,11 @@ puzzles-a | epreuve-a | --parties 162 --budget 1000000 --seed 1
 # 5. Épreuve B (docs\epreuves.md) : regret de B3 contre une référence
 #    longue (2 000 mondes par position, parties finies par B1).
 regret-b | epreuve-b | --parties 81 --une-sur 5 --mondes 2000 --seed 1
-# 5b. Bot « plan » (B3 qui planifie son tour, crates\ai\src\plan_tour.rs)
-#     contre B3 : 16 parties par paire de decks (≈ 1 h sur la Surface, à
-#     mesurer), puis les mêmes puzzles que puzzles-a joués par « plan ».
-plan-contre-b3 | fab-sim | --tournoi --bots plan b3 --games 16 --check --seed 3
-puzzles-plan | epreuve-a | --parties 162 --budget 1000000 --seed 1 --teste plan
+# 5b. (Retiré le 2026-12-07 : « plan » contre B3 et ses puzzles, mesurés
+#     les nuits du 2/12 et du 6/12 sans gain sur B3 ; ≈ 1 h 10 rendues aux
+#     travaux suivants. Pour le relancer à la main :
+#     fab-sim --tournoi --bots plan b3 --games 16 --check --seed 3 ;
+#     epreuve-a --parties 162 --budget 1000000 --seed 1 --teste plan.)
 # 5c. Défense bloc par bloc (docs\epreuves.md, « --blocs ») : regret de
 #     B3 en défense, référence aux parties finies par un B3 rapide (b3-30 ;
 #     la référence B1 est biaisée en défense, voir docs\epreuves.md).
