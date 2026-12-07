@@ -578,6 +578,13 @@ arrivent toujours au dernier tour de la partie. Coût : ≈ 17 % du temps de
 jeu. B3 reste le bot par défaut. Suite : preuves sur deux tours (journal
 `docs/journal/2026-12-06-fin-exacte.md`).
 
+**Deux tours (2026-12-07)** : `fab_ai::fin_exacte::victoire_forcee` prouve
+aussi une victoire avant la fin de mon tour suivant (tout le tour adverse
+joué au mieux). Diagnostic `fab-sim --bin deux-tours` sur 60 parties B3
+contre B3 : 17 victoires forcées en deux tours, **B3 les a toutes
+gagnées à temps**. Non branché dans le bot (rien à gagner). Journal
+`docs/journal/2026-12-07-deux-tours.md`.
+
 ## La phase de side (étape 6)
 
 Avant chaque partie, chaque joueur choisit son équipement et les 40 cartes

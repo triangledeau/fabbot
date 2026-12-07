@@ -137,6 +137,21 @@ pub fn partie_avec_positions<F>(
 where
     F: FnMut(&GameState, &Decision) -> bool,
 {
+    partie_avec_positions_et_fin(db, table, pools, bot, graine, garder).map(|(v, _)| v)
+}
+
+/// Comme [`partie_avec_positions`], et renvoie aussi la position finale.
+pub fn partie_avec_positions_et_fin<F>(
+    db: &Arc<CardDb>,
+    table: &Arc<TableSide>,
+    pools: [&CardPool; 2],
+    bot: &str,
+    graine: u64,
+    garder: [F; 2],
+) -> Result<(Vec<GameState>, GameState), String>
+where
+    F: FnMut(&GameState, &Decision) -> bool,
+{
     let chooser = PlayerId((graine % 2) as u8);
     let mut s0 = creer_side("appris", db, Some(table.clone()), graine ^ 0x51DE).expect("side");
     let mut s1 = creer_side("appris", db, Some(table.clone()), graine ^ 0xE51D).expect("side");
@@ -159,7 +174,7 @@ where
     let mut v = a.positions;
     v.append(&mut b.positions);
     v.sort_by_key(|g| g.turn);
-    Ok(v)
+    Ok((v, g))
 }
 
 /// Nom du héros d'un joueur.
