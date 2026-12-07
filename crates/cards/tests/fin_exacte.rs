@@ -4,9 +4,11 @@
 mod commun;
 use commun::*;
 use fab_ai::fin_exacte::{
-    carte_simple, mains_par_profil, ExactAgent, Mode, Preuve, ReglagesExact, Verdict,
+    carte_simple, carte_simple_pour, mains_par_profil, victoire_forcee, ExactAgent, Mode, Preuve,
+    ReglagesExact, Verdict,
 };
 use fab_ai::{creer_agent, Agent, HeuristicAgent};
+use fab_engine::Rng;
 use fab_engine::{Choice, Decision, DecisionKind, GameState};
 
 /// P0 : une attaque sans go again (Frappe, 4), une attaque avec go again
@@ -289,4 +291,56 @@ fn les_mains_possibles_sont_toutes_essayees() {
 fn trop_de_mains_possibles_rend_none() {
     let t = main_cachee(("Essai Parade", R), 4);
     assert!(mains_par_profil(&t.g, P0, 1).is_none());
+}
+
+#[test]
+fn victoire_forcee_ce_tour_et_sur_deux_tours() {
+    let mut b1 = HeuristicAgent::new();
+    let mut rng = Rng::new(3);
+    let r = ReglagesExact::default();
+    // 7 PV sans carte : létal ce tour, donc aussi « avant la fin de mon
+    // tour suivant ».
+    let t = position(7, 0);
+    assert_eq!(
+        victoire_forcee(&t.g, P0, 0, &r, &mut rng, &mut b1).0,
+        Verdict::Gagne
+    );
+    assert_eq!(
+        victoire_forcee(&t.g, P0, 2, &r, &mut rng, &mut b1).0,
+        Verdict::Gagne
+    );
+    // 8 PV : pas de létal ce tour.
+    let t = position(8, 0);
+    assert_eq!(
+        victoire_forcee(&t.g, P0, 0, &r, &mut rng, &mut b1).0,
+        Verdict::Pas
+    );
+}
+
+#[test]
+fn sur_deux_tours_la_recherche_traverse_le_tour_adverse_jusqu_au_bout() {
+    // À 8 PV sans carte, P0 fait au plus 7 ce tour, et son deck ne contient
+    // que des Rempart (blocs) : même un adversaire coopératif survit à
+    // deux tours. La recherche doit le montrer complètement (« pas »,
+    // pas « budget atteint »), en traversant le tour de P1.
+    let t = position(8, 0);
+    let mut b1 = HeuristicAgent::new();
+    let mut p =
+        Preuve::new(&t.g, P0, Mode::Cooperatif, 2_000_000, &mut b1).sur_plusieurs_tours(2, 5_000);
+    assert_eq!(p.verdict(t.g.clone()), Verdict::Pas);
+    // Plus de noeuds que pour ce tour seul.
+    let mut b1 = HeuristicAgent::new();
+    let mut q = Preuve::new(&t.g, P0, Mode::Cooperatif, 2_000_000, &mut b1);
+    assert_eq!(q.verdict(t.g.clone()), Verdict::Pas);
+    assert!(p.noeuds > q.noeuds);
+}
+
+#[test]
+fn sur_son_tour_une_attaque_a_effet_n_est_pas_simple() {
+    let t = position(7, 0);
+    let rempart = t.g.db.find("Essai Rempart", B).unwrap();
+    assert!(carte_simple_pour(&t.g, rempart, true));
+    // Une carte avec une capacité de résolution compte sur son tour.
+    let etincelle = t.g.db.find("Essai Étincelle", R).unwrap();
+    assert!(!carte_simple_pour(&t.g, etincelle, true));
 }

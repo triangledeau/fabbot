@@ -321,7 +321,11 @@ profil, idée d'Antoine), sinon laisse B3 jouer. 0 preuve démentie sur 400
 parties, mais **aucune partie changée** contre B3 (49,8 %, parties
 identiques au témoin) : B3 trouve déjà ces létaux. Suite proposée : preuves
 sur deux tours (balance de valeur, inspiration Obscuro). Journal :
-`docs/journal/2026-12-06-fin-exacte.md`.
+`docs/journal/2026-12-06-fin-exacte.md`. **Deux tours (2026-12-07)** :
+17 victoires forcées en deux tours trouvées sur 60 parties B3 contre B3,
+toutes gagnées à temps par B3 : pas de gain possible en fin de partie,
+piste close (`fab-sim --bin deux-tours`, journal
+`docs/journal/2026-12-07-deux-tours.md`).
 
 **Angles neufs pour B3 (2026-12-05, branche
 `claude/project-thread-65qsm0`)** : option `x1` (« racine appariée » :

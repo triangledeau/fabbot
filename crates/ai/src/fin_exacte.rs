@@ -140,18 +140,6 @@ pub enum Verdict {
     Inconnu,
 }
 
-/// Le tour est-il fini (pour la recherche) ?
-fn fin_du_tour(g: &GameState, tour0: u32) -> bool {
-    match &g.pending {
-        None => true,
-        Some(d) => {
-            g.outcome.is_some()
-                || g.turn != tour0
-                || matches!(d.kind, DecisionKind::Arsenal | DecisionKind::PitchOrder)
-        }
-    }
-}
-
 /// Recherche « et / ou » dans un monde.
 pub struct Preuve<'a> {
     moi: PlayerId,
@@ -161,6 +149,11 @@ pub struct Preuve<'a> {
     reste: u64,
     pitchs_vus: HashSet<(u64, Vec<u64>)>,
     paiements: u64,
+    /// Dernier tour de la recherche (`tour0` : le tour en cours seulement).
+    tour_fin: u32,
+    /// Noeuds du filtre coopératif refait au début de mon dernier tour
+    /// (recherche sur plusieurs tours).
+    filtre: u64,
     /// Noeuds explorés.
     pub noeuds: u64,
 }
@@ -181,7 +174,36 @@ impl<'a> Preuve<'a> {
             reste: budget,
             pitchs_vus: HashSet::new(),
             paiements: 0,
+            tour_fin: g.turn,
+            filtre: 0,
             noeuds: 0,
+        }
+    }
+
+    /// La recherche va jusqu'à la fin du `tours`-ième tour après celui-ci
+    /// (2 : le tour adverse puis mon tour suivant). Au début de mon dernier
+    /// tour, un filtre coopératif de `filtre` noeuds écarte vite les
+    /// branches où même un adversaire qui ne se défend pas survit.
+    ///
+    /// Approximations : l'ordre des cartes pitchées remises sous le deck
+    /// (CR 4.4.3c) avant le dernier tour est choisi par B1 (une seule
+    /// branche) ; les pioches viennent du deck du monde imaginé.
+    pub fn sur_plusieurs_tours(mut self, tours: u32, filtre: u64) -> Self {
+        self.tour_fin = self.tour0 + tours;
+        self.filtre = filtre;
+        self
+    }
+
+    /// La recherche est-elle finie dans `g` ?
+    fn fini(&self, g: &GameState) -> bool {
+        match &g.pending {
+            None => true,
+            Some(d) => {
+                g.outcome.is_some()
+                    || g.turn > self.tour_fin
+                    || (g.turn == self.tour_fin
+                        && matches!(d.kind, DecisionKind::Arsenal | DecisionKind::PitchOrder))
+            }
         }
     }
 
@@ -192,7 +214,7 @@ impl<'a> Preuve<'a> {
 
     /// Verdict depuis `g` (position quelconque du tour).
     pub fn verdict(&mut self, g: GameState) -> Verdict {
-        match self.explorer(g, None, None) {
+        match self.explorer(g, None, None, false) {
             Some(true) => Verdict::Gagne,
             Some(false) => Verdict::Pas,
             None => Verdict::Inconnu,
@@ -202,22 +224,29 @@ impl<'a> Preuve<'a> {
     /// `Some(true)` : gagné ; `Some(false)` : pas gagné ; `None` : budget
     /// épuisé. `pitch` : le paiement en cours (numéro, clés pitchées) ;
     /// `bloc` : la dernière clé déclarée en défense dans la déclaration en
-    /// cours.
+    /// cours ; `filtre_fait` : le filtre de mon dernier tour est passé.
     fn explorer(
         &mut self,
         mut g: GameState,
         pitch: Option<(u64, Vec<u64>, bool)>,
         bloc: Option<u64>,
+        filtre_fait: bool,
     ) -> Option<bool> {
-        // Décisions à une seule option.
-        while !fin_du_tour(&g, self.tour0) {
+        // Décisions à une seule option ; ordre du pitch avant le dernier
+        // tour : B1.
+        while !self.fini(&g) {
             let d = g.pending.as_ref().expect("décision");
-            if d.options.len() != 1 {
+            if d.options.len() == 1 {
+                let _ = g.apply(0);
+            } else if d.kind == DecisionKind::PitchOrder {
+                let d = d.clone();
+                let i = self.b1.choose(&g, &d);
+                let _ = g.apply(i);
+            } else {
                 break;
             }
-            let _ = g.apply(0);
         }
-        let fini = fin_du_tour(&g, self.tour0);
+        let fini = self.fini(&g);
         let en_pitch = !fini
             && g.pending
                 .as_ref()
@@ -238,10 +267,35 @@ impl<'a> Preuve<'a> {
             return Some(matches!(g.outcome, Some(Outcome::Winner(p)) if p == self.moi));
         }
         let d = g.pending.clone().expect("décision");
+        // Début de mon dernier tour : si même un adversaire coopératif
+        // survit, cette branche est perdue.
+        let mut filtre_fait = filtre_fait;
+        if !filtre_fait
+            && self.mode == Mode::Adverse
+            && self.tour_fin > self.tour0
+            && g.turn == self.tour_fin
+            && d.player == self.moi
+        {
+            filtre_fait = true;
+            let mut f = Preuve::new(&g, self.moi, Mode::Cooperatif, self.filtre, self.b1);
+            let v = f.verdict(g.clone());
+            self.noeuds += f.noeuds;
+            self.reste = self.reste.saturating_sub(f.noeuds);
+            if v == Verdict::Pas {
+                return Some(false);
+            }
+        }
         let ou = self.ou(&d);
         // Ordre : le choix de B1 d'abord (bonne défense pour l'adversaire,
         // ligne naturelle pour moi : coupe vite).
-        let premier = self.b1.choose(&g, &d);
+        // Pendant son propre tour, l'adversaire essaie d'abord de passer
+        // (garder ses cartes pour bloquer réfute souvent la preuve).
+        let premier = if !ou && g.turn_player != self.moi {
+            d.index_of(Choice::Pass)
+                .unwrap_or_else(|| self.b1.choose(&g, &d))
+        } else {
+            self.b1.choose(&g, &d)
+        };
         let mut options: Vec<(u64, usize)> = Vec::with_capacity(d.options.len());
         for i in std::iter::once(premier).chain(0..d.options.len()) {
             let c = d.options[i];
@@ -284,7 +338,7 @@ impl<'a> Preuve<'a> {
                 Choice::Defend(_) if d.kind == DecisionKind::Defend => Some(k),
                 _ => None,
             };
-            match self.explorer(suite, p, b) {
+            match self.explorer(suite, p, b, filtre_fait) {
                 Some(v) if v == ou => return Some(v),
                 Some(_) => {}
                 None => inconnu = true,
@@ -306,7 +360,30 @@ impl<'a> Preuve<'a> {
 /// ne sert qu'à bloquer ou à pitcher : seules ses valeurs imprimées
 /// comptent (idée d'Antoine, 06/12).
 pub fn carte_simple(g: &GameState, c: CardId) -> bool {
+    carte_simple_pour(g, c, false)
+}
+
+/// Comme [`carte_simple`] ; `son_tour` : la carte doit aussi être sans
+/// effet quand l'adversaire la **joue** pendant son tour (aucune capacité
+/// de résolution, mode, cible, coût additionnel ou variable, condition) :
+/// seules ses valeurs imprimées comptent (attaque, coût, mots-clés…).
+pub fn carte_simple_pour(g: &GameState, c: CardId, son_tour: bool) -> bool {
     let d = g.db.get(c);
+    if son_tour
+        && !(d.resolve.is_empty()
+            && d.modes.is_empty()
+            && d.targets.is_empty()
+            && d.additional_cost.is_none()
+            && d.effect_cost.is_empty()
+            && d.play_condition.is_none()
+            && d.cost_mod.is_none()
+            && d.attack_mod.is_none()
+            && d.aura.is_none()
+            && !d.x_cost
+            && !d.arcane_damage)
+    {
+        return false;
+    }
     !d.types.has(Types::INSTANT)
         && !d.types.has(Types::DEFENSE_REACTION)
         && d.triggers.is_empty()
@@ -349,6 +426,18 @@ fn profil(g: &GameState, c: CardId) -> String {
 /// puis celle de l'arsenal s'il y en a une. `None` si plus de `plafond`
 /// mains.
 pub fn mains_par_profil(g: &GameState, moi: PlayerId, plafond: usize) -> Option<Vec<Vec<CardId>>> {
+    mains_par_profil_pour(g, moi, plafond, false)
+}
+
+/// Comme [`mains_par_profil`] ; `son_tour` : profils stricts
+/// ([`carte_simple_pour`]), pour une recherche qui traverse le tour
+/// adverse.
+pub fn mains_par_profil_pour(
+    g: &GameState,
+    moi: PlayerId,
+    plafond: usize,
+    son_tour: bool,
+) -> Option<Vec<Vec<CardId>>> {
     let adv = moi.opponent();
     let main = g.player(adv).hand.len();
     let arsenal = g.player(adv).arsenal.is_some_and(|a| g.obj(a).face_down);
@@ -356,7 +445,7 @@ pub fn mains_par_profil(g: &GameState, moi: PlayerId, plafond: usize) -> Option<
     // Groupes : (carte représentante, exemplaires, carte simple).
     let mut groupes: Vec<(CardId, usize, bool, String)> = Vec::new();
     for c in possibles {
-        let simple = carte_simple(g, c);
+        let simple = carte_simple_pour(g, c, son_tour);
         let cle = if simple {
             profil(g, c)
         } else {
@@ -458,6 +547,86 @@ fn monde_avec_main(
         }
     }
     m
+}
+
+/// La position `state` (à `moi` de décider) est-elle une victoire forcée
+/// avant la fin du `tours`-ième tour après celui-ci (0 : ce tour), dans
+/// tous les mondes ? Mondes : toutes les mains adverses à profil près si
+/// elles sont au plus `plafond`, complétées jusqu'à `mondes` mondes (ordre
+/// des decks et hasard tirés au hasard) ; sinon `mondes` mondes au hasard.
+/// Renvoie le verdict, les noeuds explorés et `true` si toutes les mains
+/// adverses ont été essayées.
+pub fn victoire_forcee(
+    state: &GameState,
+    moi: PlayerId,
+    tours: u32,
+    reglages: &ReglagesExact,
+    rng: &mut Rng,
+    b1: &mut HeuristicAgent,
+) -> (Verdict, u64, bool) {
+    let mut noeuds = 0;
+    // Filtre coopératif dans un monde (ce tour seulement : sur deux tours,
+    // un adversaire coopératif meurt presque toujours, le filtre ne coupe
+    // rien ; il est refait au début de mon dernier tour, dans la preuve).
+    let m0 = determiniser(state, moi, rng);
+    let mut f = Preuve::new(&m0, moi, Mode::Cooperatif, reglages.filtre, b1)
+        .sur_plusieurs_tours(tours, reglages.filtre);
+    let v = if tours == 0 {
+        f.verdict(m0.clone())
+    } else {
+        Verdict::Gagne
+    };
+    noeuds += f.noeuds;
+    if v != Verdict::Gagne {
+        return (v.min_pas(), noeuds, false);
+    }
+    let mains = if reglages.plafond > 0 {
+        mains_par_profil_pour(state, moi, reglages.plafond as usize, tours > 0)
+    } else {
+        None
+    };
+    let exhaustif = mains.is_some();
+    let n = match &mains {
+        Some(m) => m.len().max(reglages.mondes as usize),
+        None => reglages.mondes.max(1) as usize,
+    };
+    let mut inconnu = false;
+    for k in 0..n {
+        let monde = match &mains {
+            Some(m) => monde_avec_main(state, moi, &m[k % m.len()], rng),
+            None => determiniser(state, moi, rng),
+        };
+        let mut p = Preuve::new(&monde, moi, Mode::Adverse, reglages.budget, b1)
+            .sur_plusieurs_tours(tours, reglages.filtre);
+        let v = p.verdict(monde.clone());
+        noeuds += p.noeuds;
+        match v {
+            Verdict::Gagne => {}
+            Verdict::Pas => return (Verdict::Pas, noeuds, exhaustif),
+            Verdict::Inconnu => {
+                inconnu = true;
+                break;
+            }
+        }
+    }
+    let v = if inconnu {
+        Verdict::Inconnu
+    } else {
+        Verdict::Gagne
+    };
+    (v, noeuds, exhaustif)
+}
+
+impl Verdict {
+    /// Le verdict du filtre coopératif, vu comme verdict de la preuve :
+    /// « pas » si le filtre ne trouve rien (complet), « inconnu » s'il bute
+    /// sur le budget.
+    fn min_pas(self) -> Verdict {
+        match self {
+            Verdict::Inconnu => Verdict::Inconnu,
+            _ => Verdict::Pas,
+        }
+    }
 }
 
 /// L'option `k` (clé) de la décision en attente dans `monde` est-elle une
