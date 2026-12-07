@@ -356,9 +356,9 @@ Journal : `docs/journal/2026-12-04-plusieurs-tours.md`.
 `plan` (`fab_ai::plan_tour`), **+26 Elo contre B3** (54,0 % sur 1 600
 parties, 53,0 % sur 800 autres), létaux trouvés dans les puzzles 47 → 96 %
 contre la défense B1. Détail : `docs/bots.md`, « Plan du tour entier », et
-`docs/journal/2026-12-02-plan-du-tour.md`. Suite : mesure de nuit
-(`plan-contre-b3`, `puzzles-plan`), puis décider s'il devient le niveau par
-défaut de l'application.
+`docs/journal/2026-12-02-plan-du-tour.md`. Mesures de nuit du 2/12 et
+du 6/12 : 51 % contre B3 (+8 Elo, −9 à +25), pas de gain ; retiré de la
+liste de nuit le 2026-12-07.
 
 **Létal raté avec Hala corrigé dans B2/B3 (2026-12-02)** : une victoire
 rapide vaut un peu plus dans la recherche (égalités départagées). Létaux
